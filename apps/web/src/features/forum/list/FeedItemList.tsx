@@ -18,7 +18,7 @@ import { motion } from "framer-motion";
 import { SECTION_LABELS } from "@/lib/constants";
 import { relTime, excerpt } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { EmptyState } from "./EmptyState";
+import { EmptyState } from "@/components/list/EmptyState";
 
 /** A post or comment as the list views render it. */
 export interface FeedRowItem {

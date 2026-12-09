@@ -3,7 +3,8 @@ import api from "./modules";
 import { corsMiddleware } from "./shared/http/cors";
 import { sessionMiddleware } from "./shared/http/session";
 import { apiLimiter, loginLimiter } from "./shared/http/rate-limit";
-import { statusCheck } from "./shared/http/status-check";
+import { createStatusCheck } from "./shared/http/status-check";
+import { isAccountBlocked } from "./modules/identity/public";
 import { errorHandler } from "./shared/http/error-handler";
 import { requestLogger } from "./shared/http/request-logger";
 
@@ -18,7 +19,7 @@ app.use(sessionMiddleware);
 
 app.use("/api/auth/login", loginLimiter);
 app.use("/api", apiLimiter);
-app.use("/api", statusCheck);
+app.use("/api", createStatusCheck(isAccountBlocked));
 app.use("/api", api);
 
 app.use(errorHandler);

@@ -11,7 +11,8 @@
 import { Router, type IRouter } from "express";
 import reportPost from "./features/report-post";
 import reportComment from "./features/report-comment";
-import { requireAdmin } from "../../shared/http/auth";
+import { createRequireAdmin } from "../../shared/http/auth";
+import { isActiveAdministrator } from "../identity/public";
 import adminGetStatsOverview from "./features/admin/get-stats-overview";
 import adminGetSectionStats from "./features/admin/get-section-stats";
 import adminGetDailyStats from "./features/admin/get-daily-stats";
@@ -38,7 +39,7 @@ moderationModule.use(
   reportComment,
 );
 
-moderationModule.use("/admin", requireAdmin);
+moderationModule.use("/admin", createRequireAdmin(isActiveAdministrator));
 moderationModule.use(
   adminGetStatsOverview,
   adminGetSectionStats,

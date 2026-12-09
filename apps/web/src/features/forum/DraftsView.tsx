@@ -16,8 +16,8 @@ import { FileEdit, Trash2 } from "lucide-react";
 import { SECTION_LABELS } from "@/lib/constants";
 import { relTime, excerpt } from "@/lib/utils";
 import { ReplyComposer } from "./PostDetailPane";
-import { ListPanel } from "./list/ListPanel";
-import { EmptyState } from "./list/EmptyState";
+import { ListPanel } from "@/components/list/ListPanel";
+import { EmptyState } from "@/components/list/EmptyState";
 import type { ListViewProps } from "./list/types";
 
 /** Saved post and comment drafts, with edit and discard actions. */

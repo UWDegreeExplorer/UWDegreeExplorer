@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Search, ArrowUpDown, Loader2, Layers } from "lucide-react";
-import type { SortOrder, TypeFilter } from "./list-controls";
+
+export type TypeFilter = "all" | "post" | "comment";
+export type SortOrder = "newest" | "oldest";
 
 /**
  * The frame every list view shares: title, search box, optional type and
