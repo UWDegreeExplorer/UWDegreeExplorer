@@ -9,7 +9,11 @@ const allowedOrigins = [
 
 export const corsMiddleware = cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith(".uwdegree.org")) {
+    const isAllowedSubdomain =
+      typeof origin === "string" &&
+      origin.startsWith("https://") &&
+      origin.endsWith(".uwdegree.org");
+    if (!origin || allowedOrigins.includes(origin) || isAllowedSubdomain) {
       callback(null, true);
     } else {
       callback(null, false);
