@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import { logger } from "../../../shared/infrastructure/logger";
 import { requireAuth, currentUserId } from "../../access/public";
 import { degreeDeps } from "../application";
+import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -15,19 +15,10 @@ const SaveAuditStateBody = z.object({
 
 /** POST /planner/audit/state — persist the user's audit inputs. */
 router.post("/planner/audit/state", requireAuth, async (req, res) => {
-  const parsed = SaveAuditStateBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid audit state payload" });
-    return;
-  }
+  const input = parseBody(SaveAuditStateBody, req, "Invalid audit state payload");
 
-  try {
-    await degreeDeps.auditStates.save(currentUserId(req), parsed.data);
-    res.json({ success: true });
-  } catch (error) {
-    logger.error({ error }, "Failed to save audit state");
-    res.status(500).json({ message: "Failed to save audit state" });
-  }
+  await degreeDeps.auditStates.save(currentUserId(req), input);
+  res.json({ success: true });
 });
 
 export default router;

@@ -5,26 +5,21 @@ import { eq, or } from "drizzle-orm";
 import { GoogleLoginBody } from "@workspace/api-zod";
 import { establishSession } from "../../../shared/http/session";
 import { toPublicUser } from "../domain/public-user";
+import { parseBody } from "../../../shared/http/request";
+import { HttpError, badRequest, forbidden } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.post("/auth/google", async (req, res) => {
-  const parsed = GoogleLoginBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid Google data" });
-    return;
-  }
-    const { accessToken, password } = parsed.data;
+  const input = parseBody(GoogleLoginBody, req, "Invalid Google data");
+    const { accessToken, password } = input;
 
     try {
       const userRes = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`);
       const googleUser = await userRes.json() as any;
       const { name, picture, email, email_verified } = googleUser;
 
-      if (!email_verified) {
-        res.status(401).json({ message: "Email not verified" });
-        return;
-      }
+      if (!email_verified) throw new HttpError(401, "Email not verified");
 
       let [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
 
@@ -42,16 +37,10 @@ router.post("/auth/google", async (req, res) => {
         }
 
         // Step 2: Password submission - verify the session lock exists and matches
-        if ((req.session as any).pendingGoogleEmail !== email) {
-          res.status(403).json({ message: "Registration session expired or invalid. Please try Google login again." });
-          return;
-        }
+        if ((req.session as any).pendingGoogleEmail !== email) throw forbidden("Registration session expired or invalid. Please try Google login again.");
 
         // High Security: Enforce minimum password length in backend (6 chars)
-        if (password.length < 6) {
-          res.status(400).json({ message: "Password must be at least 6 characters" });
-          return;
-        }
+        if (password.length < 6) throw badRequest("Password must be at least 6 characters");
 
         // Create new user with the user-provided password
         const baseUsername = email.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "");

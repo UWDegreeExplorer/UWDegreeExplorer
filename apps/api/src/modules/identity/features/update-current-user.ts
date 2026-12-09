@@ -4,26 +4,21 @@ import { and, eq, ne, or } from "drizzle-orm";
 import { UpdateCurrentUserBody } from "@workspace/api-zod";
 import { requireAuth, currentUserId } from "../../access/public";
 import { toPublicUser } from "../domain/public-user";
+import { parseBody } from "../../../shared/http/request";
+import { HttpError, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.patch("/auth/me", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  const parsed = UpdateCurrentUserBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid data" });
-    return;
-  }
+  const input = parseBody(UpdateCurrentUserBody, req, "Invalid data");
 
-  const username = parsed.data.username?.trim();
-  const displayName = parsed.data.displayName?.trim();
-  const email = parsed.data.email?.trim().toLowerCase();
+  const username = input.username?.trim();
+  const displayName = input.displayName?.trim();
+  const email = input.email?.trim().toLowerCase();
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-  if (!user) {
-    res.status(404).json({ message: "User not found" });
-    return;
-  }
+  if (!user) throw notFound("User not found");
 
   if (username || email) {
     const conflictConditions = [];
@@ -36,10 +31,7 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
         .from(usersTable)
         .where(and(ne(usersTable.id, userId), or(...conflictConditions)))
         .limit(1);
-      if (conflict) {
-        res.status(409).json({ message: "Username or email is already in use" });
-        return;
-      }
+      if (conflict) throw new HttpError(409, "Username or email is already in use");
     }
   }
 

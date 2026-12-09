@@ -6,6 +6,8 @@ import { z } from "zod";
 import { requireAuth, currentUserId } from "../../access/public";
 import { establishSession } from "../../../shared/http/session";
 import { endAllSessions } from "../application/accounts";
+import { parseBody } from "../../../shared/http/request";
+import { badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -16,19 +18,12 @@ const ChangePasswordBody = z.object({
 
 router.post("/auth/change-password", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  const parsed = ChangePasswordBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid" });
-    return;
-  }
+  const input = parseBody(ChangePasswordBody, req, "Invalid");
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-  if (!user || !(await bcrypt.compare(parsed.data.currentPassword, user.passwordHash))) {
-    res.status(400).json({ message: "Incorrect password" });
-    return;
-  }
+  if (!user || !(await bcrypt.compare(input.currentPassword, user.passwordHash))) throw badRequest("Incorrect password");
 
-  const newHash = await bcrypt.hash(parsed.data.newPassword, 10);
+  const newHash = await bcrypt.hash(input.newPassword, 10);
   await db.update(usersTable).set({ passwordHash: newHash }).where(eq(usersTable.id, user.id));
   await endAllSessions(user.id);
   await establishSession(req, user.id);

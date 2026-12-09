@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
 import { isUWaterlooEmail } from "../domain/student-email";
+import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -15,13 +16,9 @@ const SendCodeBody = z.object({
 router.post("/auth/student-verification/send-code", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const parsed = SendCodeBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid email" });
-    return;
-  }
+  const input = parseBody(SendCodeBody, req, "Invalid email");
 
-  const email = parsed.data.email.trim().toLowerCase();
+  const email = input.email.trim().toLowerCase();
 
   // Check if this student email is already used by another verified account
   const existingVerified = await db

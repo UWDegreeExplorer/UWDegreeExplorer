@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { idParam } from "../../../shared/http/request";
 import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable, postViewsTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
 import { snapshotAuthorName } from "../domain/author-display";
@@ -6,15 +7,12 @@ import { canViewPost } from "../domain/content-visibility";
 import { visibleComments } from "../infrastructure/visibility-filters";
 import { postBookmarkCount, postLikeCount } from "../infrastructure/post-counters";
 import { optionalViewer } from "../../access/public";
+import { notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.get("/posts/:id", async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isFinite(id)) {
-    res.status(404).json({ message: "Post not found" });
-    return;
-  }
+  const id = idParam(req);
 
   const viewer = optionalViewer(req);
   const sessionUserId = viewer?.id ?? null;
@@ -31,10 +29,7 @@ router.get("/posts/:id", async (req, res) => {
     .limit(1);
   const post = postData ? { ...postData.post, isStudentVerified: postData.isStudentVerified } : null;
 
-  if (!post || !canViewPost(post, { id: sessionUserId, isAdmin: viewerIsAdmin })) {
-    res.status(404).json({ message: "Post not found" });
-    return;
-  }
+  if (!post || !canViewPost(post, { id: sessionUserId, isAdmin: viewerIsAdmin })) throw notFound("Post not found");
 
   if (sessionUserId) {
     await db

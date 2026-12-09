@@ -4,6 +4,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { HttpError, badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -20,16 +22,9 @@ router.post("/auth/student-verification/verify-code", requireAuth, async (req, r
     .where(eq(usersTable.id, userId))
     .limit(1);
 
-  if (!user || !user.studentEmail) {
-    res.status(400).json({ message: "No pending verification found." });
-    return;
-  }
+  if (!user || !user.studentEmail) throw badRequest("No pending verification found.");
 
-  const parsed = VerifyCodeBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid code format" });
-    return;
-  }
+  const input = parseBody(VerifyCodeBody, req, "Invalid code format");
 
   // Re-check uniqueness right before confirming to prevent concurrent binding races.
   const [alreadyClaimed] = await db
@@ -44,12 +39,9 @@ router.post("/auth/student-verification/verify-code", requireAuth, async (req, r
     )
     .limit(1);
 
-  if (alreadyClaimed) {
-    res.status(409).json({ message: "This student email is already bound to another account." });
-    return;
-  }
+  if (alreadyClaimed) throw new HttpError(409, "This student email is already bound to another account.");
 
-  const result = await verifyCode(user.studentEmail, parsed.data.code, "student_verification");
+  const result = await verifyCode(user.studentEmail, input.code, "student_verification");
   if (!result.success) {
     res.status(400).json({ message: result.message });
     return;

@@ -5,7 +5,8 @@ import { desc, eq } from "drizzle-orm";
 import { serializeUser } from "../../infrastructure/read-models/user-view";
 import { serializePosts } from "../../infrastructure/read-models/post-view";
 import { listComments } from "../../infrastructure/read-models/comment-view";
-import { intParam } from "./_http";
+import { idParam } from "../../../../shared/http/request";
+import { notFound } from "../../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -32,12 +33,8 @@ async function getUserDetail(id: number) {
 }
 
 router.get("/admin/users/:id", async (req, res) => {
-  const id = intParam(req.params.id);
-  const detail = id ? await getUserDetail(id) : null;
-  if (!detail) {
-    res.status(404).json({ message: "User not found" });
-    return;
-  }
+  const detail = await getUserDetail(idParam(req));
+  if (!detail) throw notFound("User not found");
   res.json(detail);
 });
 

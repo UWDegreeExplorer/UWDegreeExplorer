@@ -2,7 +2,6 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
-import { logger } from "../../../shared/infrastructure/logger";
 import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
@@ -13,34 +12,29 @@ router.get("/planner/grades/:term/:courseCode", requireAuth, async (req, res) =>
   const term = req.params.term as string;
   const courseCode = req.params.courseCode as string;
 
-  try {
-    const [courseGrade] = await db
-      .select()
-      .from(userCourseGrades)
-      .where(
-        and(
-          eq(userCourseGrades.userId, userId),
-          eq(userCourseGrades.term, term),
-          eq(userCourseGrades.courseCode, courseCode)
-        )
+  const [courseGrade] = await db
+    .select()
+    .from(userCourseGrades)
+    .where(
+      and(
+        eq(userCourseGrades.userId, userId),
+        eq(userCourseGrades.term, term),
+        eq(userCourseGrades.courseCode, courseCode)
       )
-      .limit(1);
+    )
+    .limit(1);
 
-    if (!courseGrade) {
-      return res.status(404).json({ message: "Course not found in grades" });
-    }
-
-    const components = await db
-      .select()
-      .from(userGradeComponents)
-      .where(eq(userGradeComponents.courseGradeId, courseGrade.id))
-      .orderBy(userGradeComponents.id);
-
-    return res.json({ ...courseGrade, components });
-  } catch (error) {
-    logger.error({ error }, "Failed to fetch course grade details");
-    return res.status(500).json({ message: "Internal Server Error" });
+  if (!courseGrade) {
+    return res.status(404).json({ message: "Course not found in grades" });
   }
+
+  const components = await db
+    .select()
+    .from(userGradeComponents)
+    .where(eq(userGradeComponents.courseGradeId, courseGrade.id))
+    .orderBy(userGradeComponents.id);
+
+  return res.json({ ...courseGrade, components });
 });
 
 export default router;

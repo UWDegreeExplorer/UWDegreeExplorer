@@ -7,22 +7,17 @@ import { establishSession } from "../../../shared/http/session";
 import { verifyRecaptcha } from "../infrastructure/recaptcha";
 import { toPublicUser } from "../domain/public-user";
 import { computeFailedLoginState, isAccountLocked } from "../domain/auth-policy";
+import { HttpError, badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.post("/auth/login", async (req, res) => {
   const parsed = LoginUserBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(401).json({ message: "Invalid credentials" });
-    return;
-  }
+  if (!parsed.success) throw new HttpError(401, "Invalid credentials");
   const { identifier, password, recaptchaToken } = parsed.data;
 
   const isHuman = await verifyRecaptcha(recaptchaToken);
-  if (!isHuman) {
-    res.status(400).json({ message: "Please complete the CAPTCHA" });
-    return;
-  }
+  if (!isHuman) throw badRequest("Please complete the CAPTCHA");
 
   const normalized = identifier.trim();
   const [user] = await db
@@ -31,15 +26,9 @@ router.post("/auth/login", async (req, res) => {
     .where(or(eq(usersTable.username, normalized), eq(usersTable.email, normalized.toLowerCase())))
     .limit(1);
 
-  if (!user) {
-    res.status(401).json({ message: "Invalid credentials" });
-    return;
-  }
+  if (!user) throw new HttpError(401, "Invalid credentials");
 
-  if (isAccountLocked(user)) {
-    res.status(401).json({ message: "Account locked for 15 minutes." });
-    return;
-  }
+  if (isAccountLocked(user)) throw new HttpError(401, "Account locked for 15 minutes.");
 
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {

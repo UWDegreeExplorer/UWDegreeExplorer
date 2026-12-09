@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
 import { endAllSessions } from "../application/accounts";
+import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -15,20 +16,16 @@ const ResetPasswordBody = z.object({
 });
 
 router.post("/auth/reset-password/verify", async (req, res) => {
-  const parsed = ResetPasswordBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid" });
-    return;
-  }
+  const input = parseBody(ResetPasswordBody, req, "Invalid");
 
-  const normalizedEmail = parsed.data.email.trim().toLowerCase();
-  const result = await verifyCode(normalizedEmail, parsed.data.code, "reset_password");
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const result = await verifyCode(normalizedEmail, input.code, "reset_password");
   if (!result.success) {
     res.status(400).json({ message: result.message });
     return;
   }
 
-  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
+  const passwordHash = await bcrypt.hash(input.newPassword, 10);
   const [updated] = await db
     .update(usersTable)
     .set({ passwordHash, loginAttempts: 0, lockoutUntil: null })

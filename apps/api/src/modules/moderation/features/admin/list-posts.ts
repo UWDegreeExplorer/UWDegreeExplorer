@@ -5,6 +5,7 @@ import { db, usersTable, postsTable, commentsTable, reportsTable, likesTable } f
 import { and, count, desc, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { flaggedPostIds } from "../../infrastructure/read-models/common";
 import { serializePosts } from "../../infrastructure/read-models/post-view";
+import { parseQuery } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -59,12 +60,8 @@ async function listPosts(q: PostQuery) {
 }
 
 router.get("/admin/posts", async (req, res) => {
-  const q = ListQuery.safeParse(req.query);
-  if (!q.success) {
-    res.status(400).json({ message: q.error.message });
-    return;
-  }
-  res.json(await listPosts(q.data));
+  const query = parseQuery(ListQuery, req);
+  res.json(await listPosts(query));
 });
 
 export default router;

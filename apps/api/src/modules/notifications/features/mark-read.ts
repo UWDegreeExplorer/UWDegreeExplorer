@@ -2,17 +2,14 @@ import { Router, type IRouter } from "express";
 import { db, notificationsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAuth, currentUserId } from "../../access/public";
+import { idParam } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
 // Mark single notification as read
 router.post("/notifications/:id/read", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  const id = parseInt(req.params.id as string);
-  if (isNaN(id)) {
-    res.status(400).json({ message: "Invalid ID" });
-    return;
-  }
+  const id = idParam(req);
 
   await db
     .update(notificationsTable)

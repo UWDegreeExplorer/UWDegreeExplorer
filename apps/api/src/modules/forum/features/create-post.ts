@@ -5,22 +5,17 @@ import { findAccount } from "../../identity/public";
 import { isValidSection } from "../domain/sections";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 import { requireAuth, currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.post("/posts", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const parsed = CreatePostBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid post data" });
-    return;
-  }
-  const { section, title, body, anonymous } = parsed.data;
-  if (!isValidSection(section)) {
-    res.status(400).json({ message: "Invalid section" });
-    return;
-  }
+  const input = parseBody(CreatePostBody, req, "Invalid post data");
+  const { section, title, body, anonymous } = input;
+  if (!isValidSection(section)) throw badRequest("Invalid section");
 
   const account = await findAccount(userId);
   const realName = account?.displayName ?? null;

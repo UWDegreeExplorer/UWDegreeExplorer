@@ -6,16 +6,13 @@ import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
 import { postEngagementCounts } from "../infrastructure/post-counters";
 import { optionalViewer } from "../../access/public";
+import { parseQuery } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
 router.get("/posts", async (req, res) => {
-  const parsed = ListPostsQueryParams.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid query parameters" });
-    return;
-  }
-  const { section, search, authorId } = parsed.data;
+  const params = parseQuery(ListPostsQueryParams, req, "Invalid query parameters");
+  const { section, search, authorId } = params;
 
   const filters = [visiblePosts()];
   if (section) filters.push(eq(postsTable.section, section));

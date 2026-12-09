@@ -2,6 +2,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { listComments } from "../../infrastructure/read-models/comment-view";
+import { parseQuery } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -14,12 +15,8 @@ const ListQuery = z.object({
 });
 
 router.get("/admin/comments", async (req, res) => {
-  const q = ListQuery.safeParse(req.query);
-  if (!q.success) {
-    res.status(400).json({ message: q.error.message });
-    return;
-  }
-  res.json(await listComments(q.data));
+  const query = parseQuery(ListQuery, req);
+  res.json(await listComments(query));
 });
 
 export default router;

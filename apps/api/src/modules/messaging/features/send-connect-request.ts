@@ -7,6 +7,8 @@ import { eq, and, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findDirectConversation } from "../application/conversations";
 import { currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { badRequest, forbidden } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -18,13 +20,9 @@ const CreateConnectRequestSchema = z.object({
 
 router.post("/dm/connect-requests", async (req, res) => {
   const userId = currentUserId(req);
-  const parsed = CreateConnectRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid request parameters" });
-    return;
-  }
+  const input = parseBody(CreateConnectRequestSchema, req, "Invalid request parameters");
 
-  const { sourcePostId, sourceCommentId } = parsed.data;
+  const { sourcePostId, sourceCommentId } = input;
 
   // 1. Find target user from post/comment
   const source = sourceCommentId
@@ -34,22 +32,13 @@ router.post("/dm/connect-requests", async (req, res) => {
   const isAnonymous = source?.isAnonymous ?? false;
   const postTitle = source?.postTitle ?? "";
 
-  if (!targetUserId || !isAnonymous) {
-    res.status(400).json({ message: "This content is not anonymous or author not found" });
-    return;
-  }
+  if (!targetUserId || !isAnonymous) throw badRequest("This content is not anonymous or author not found");
 
-  if (targetUserId === userId) {
-    res.status(400).json({ message: "You cannot connect with yourself" });
-    return;
-  }
+  if (targetUserId === userId) throw badRequest("You cannot connect with yourself");
 
   // Check if target is blocked
   const targetUser = await findAccount(targetUserId);
-  if (targetUser?.status === "blocked") {
-    res.status(403).json({ message: "Target user is blocked" });
-    return;
-  }
+  if (targetUser?.status === "blocked") throw forbidden("Target user is blocked");
 
   // Check if a conversation already exists between the two users
   const existingConversationId = await findDirectConversation(db, userId, targetUserId);

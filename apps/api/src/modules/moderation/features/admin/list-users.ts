@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, usersTable } from "@workspace/db";
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { serializeUsers } from "../../infrastructure/read-models/user-view";
+import { parseQuery } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -41,12 +42,8 @@ async function listUsers(q: UserQuery) {
 }
 
 router.get("/admin/users", async (req, res) => {
-  const q = ListQuery.safeParse(req.query);
-  if (!q.success) {
-    res.status(400).json({ message: q.error.message });
-    return;
-  }
-  res.json(await listUsers(q.data));
+  const query = parseQuery(ListQuery, req);
+  res.json(await listUsers(query));
 });
 
 export default router;

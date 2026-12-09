@@ -4,6 +4,7 @@ import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { findOrCreateDirectConversation } from "../application/conversations";
 import { currentUserId } from "../../access/public";
+import { badRequest, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -18,15 +19,9 @@ router.post("/dm/connect-requests/:id/accept", async (req, res) => {
     .where(eq(connectRequestsTable.id, id))
     .limit(1);
 
-  if (!request || request.targetUserId !== userId) {
-    res.status(404).json({ message: "Request not found" });
-    return;
-  }
+  if (!request || request.targetUserId !== userId) throw notFound("Request not found");
 
-  if (request.status !== "pending") {
-    res.status(400).json({ message: "Request already handled" });
-    return;
-  }
+  if (request.status !== "pending") throw badRequest("Request already handled");
 
   const conversationId = await db.transaction(async (tx) => {
     // 1. Mark accepted

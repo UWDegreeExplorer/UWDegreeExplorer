@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
-import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
 import { eq, and, not } from "drizzle-orm";
 import { requireAuth, currentUserId } from "../../access/public";
+import { notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -14,23 +14,15 @@ router.get("/planner/schedules/:term", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const term = req.params.term as string;
 
-  try {
-    const [schedule] = await db
-      .select()
-      .from(userSchedules)
-      .where(and(eq(userSchedules.userId, userId), eq(userSchedules.term, term)))
-      .limit(1);
+  const [schedule] = await db
+    .select()
+    .from(userSchedules)
+    .where(and(eq(userSchedules.userId, userId), eq(userSchedules.term, term)))
+    .limit(1);
 
-    if (!schedule) {
-      res.status(404).json({ message: "Schedule not found" });
-      return;
-    }
+  if (!schedule) throw notFound("Schedule not found");
 
-    res.json(schedule);
-  } catch (error) {
-    logger.error({ error }, "Failed to fetch schedule detail");
-    res.status(500).json({ message: "Internal Server Error" });
-  }
+  res.json(schedule);
 });
 
 export default router;

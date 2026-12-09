@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { requireAuth, currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
@@ -14,24 +15,17 @@ const SaveWorkloadBody = z.object({
 
 router.post("/planner/workload", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  const parsed = SaveWorkloadBody.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ message: "Invalid workload payload" });
-  }
+  const input = parseBody(SaveWorkloadBody, req, "Invalid workload payload");
 
-  const { term, courses, score } = parsed.data;
-  try {
-    await db
-      .insert(userWorkloads)
-      .values({ userId, term, data: courses, score })
-      .onConflictDoUpdate({
-        target: [userWorkloads.userId, userWorkloads.term],
-        set: { data: courses, score, updatedAt: new Date() },
-      });
-    return res.json({ success: true });
-  } catch (error) {
-    return res.status(500).json({ message: "Internal Server Error" });
-  }
+  const { term, courses, score } = input;
+  await db
+    .insert(userWorkloads)
+    .values({ userId, term, data: courses, score })
+    .onConflictDoUpdate({
+      target: [userWorkloads.userId, userWorkloads.term],
+      set: { data: courses, score, updatedAt: new Date() },
+    });
+  return res.json({ success: true });
 });
 
 export default router;

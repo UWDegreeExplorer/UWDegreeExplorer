@@ -4,15 +4,15 @@ import { db } from "@workspace/db";
 import { currentUserId } from "../../../access/public";
 import { publish } from "../../../../shared/events/event-bus";
 import { findPost, removePost } from "../../../forum/public";
-import { NotFound } from "../../application/errors";
-import { intParam, sendModerationError } from "./_http";
+import { NotFoundError } from "../../../../shared/errors";
+import { idParam } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
 
 async function deletePost(actorId: number, postId: number) {
   await db.transaction(async (tx) => {
     const post = await findPost(postId, tx);
-    if (!post) throw new NotFound("Post not found");
+    if (!post) throw new NotFoundError("Post not found");
     await removePost(tx, postId);
     await publish(
       "moderation.content-removed",
@@ -23,17 +23,9 @@ async function deletePost(actorId: number, postId: number) {
 }
 
 router.delete("/admin/posts/:id", async (req, res) => {
-  const id = intParam(req.params.id);
-  if (!id) {
-    res.status(400).json({ message: "Invalid id" });
-    return;
-  }
-  try {
-    await deletePost(currentUserId(req), id);
-    res.status(204).end();
-  } catch (err) {
-    sendModerationError(res, err);
-  }
+  const id = idParam(req, "id", "Invalid id");
+  await deletePost(currentUserId(req), id);
+  res.status(204).end();
 });
 
 export default router;

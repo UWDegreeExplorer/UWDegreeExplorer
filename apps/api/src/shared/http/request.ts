@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type { ZodType } from "zod";
+import type { z, ZodTypeAny } from "zod";
 import { badRequest } from "./errors";
 
 /** A positive integer route parameter, or a 400 with `message`. */
@@ -13,14 +13,14 @@ export function idParam(req: Request, name = "id", message = "Invalid ID"): numb
 }
 
 /** The request body parsed by `schema`, or a 400 with `message`. */
-export function parseBody<T>(schema: ZodType<T>, req: Request, message = "Invalid request body"): T {
+export function parseBody<S extends ZodTypeAny>(schema: S, req: Request, message = "Invalid request body"): z.output<S> {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) throw badRequest(message);
   return parsed.data;
 }
 
 /** The query string parsed by `schema`, or a 400 with `message`. */
-export function parseQuery<T>(schema: ZodType<T>, req: Request, message = "Invalid query parameters"): T {
+export function parseQuery<S extends ZodTypeAny>(schema: S, req: Request, message = "Invalid query parameters"): z.output<S> {
   const parsed = schema.safeParse(req.query);
   if (!parsed.success) throw badRequest(message);
   return parsed.data;

@@ -3,6 +3,7 @@ import { db, conversationsTable, conversationParticipantsTable, usersTable } fro
 import { eq, and, ne, aliasedTable } from "drizzle-orm";
 import { checkParticipation } from "../application/participation";
 import { currentUserId } from "../../access/public";
+import { notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
@@ -12,10 +13,7 @@ router.get("/dm/conversations/:id", async (req, res) => {
   const { id } = req.params;
 
   const isParticipant = await checkParticipation(userId, id);
-  if (!isParticipant) {
-    res.status(404).json({ message: "Conversation not found" });
-    return;
-  }
+  if (!isParticipant) throw notFound("Conversation not found");
 
   const otherParticipants = aliasedTable(conversationParticipantsTable, "other_participants");
 
