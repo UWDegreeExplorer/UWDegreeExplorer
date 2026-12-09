@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, timestamp, unique } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, timestamp, unique, index } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 import { postsTable } from "./posts";
 import { commentsTable } from "./comments";
@@ -13,6 +13,9 @@ export const likesTable = pgTable("likes", {
   // Ensure a user can only like a specific post or comment once
   userPostUnique: unique().on(t.userId, t.postId),
   userCommentUnique: unique().on(t.userId, t.commentId),
+  // Like counts are taken per post and per comment.
+  postIdx: index("likes_post_id_idx").on(t.postId),
+  commentIdx: index("likes_comment_id_idx").on(t.commentId),
 }));
 
 export type Like = typeof likesTable.$inferSelect;
