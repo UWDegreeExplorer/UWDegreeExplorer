@@ -4,6 +4,7 @@ import {
   AdminListPostsStatus,
   AdminListPostsSort,
 } from "@workspace/api-client-react";
+import { FORUM_SECTIONS } from "@workspace/forum-sections";
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { Search, FileText, MessageSquare, Flag, EyeOff, ThumbsUp, Ghost } from "lucide-react";
@@ -53,10 +54,9 @@ export default function Posts() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Sections</SelectItem>
-              <SelectItem value="carpool">Carpool</SelectItem>
-              <SelectItem value="academic">Academic</SelectItem>
-              <SelectItem value="find_roommate">Find Roommate</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              {FORUM_SECTIONS.map((s) => (
+                <SelectItem key={s.key} value={s.key}>{s.label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
           

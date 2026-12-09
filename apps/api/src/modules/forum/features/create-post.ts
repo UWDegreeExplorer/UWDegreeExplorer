@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, postsTable } from "@workspace/db";
 import { CreatePostBody } from "@workspace/api-zod";
 import { findAccount } from "../../identity/public";
-import { isValidSection } from "../domain/sections";
+import { isForumSection } from "../domain/sections";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 import { requireAuth, currentUserId } from "../../access/public";
 import { parseBody } from "../../../shared/http/request";
@@ -15,7 +15,7 @@ router.post("/posts", requireAuth, async (req, res) => {
 
   const input = parseBody(CreatePostBody, req, "Invalid post data");
   const { section, title, body, anonymous } = input;
-  if (!isValidSection(section)) throw badRequest("Invalid section");
+  if (!isForumSection(section)) throw badRequest("Invalid section");
 
   const account = await findAccount(userId);
   const realName = account?.displayName ?? null;

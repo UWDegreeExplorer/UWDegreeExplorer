@@ -4,7 +4,7 @@
  */
 export { removePost } from "./application/post-removal";
 export { hideCommentThread } from "./application/comment-removal";
-export { SECTION_LABELS, SECTION_ORDER } from "./domain/sections";
+export { SECTION_KEYS, sectionLabel } from "./domain/sections";
 export { type ContentStatus } from "./domain/content-visibility";
 export { ANONYMOUS } from "./domain/author-display";
 export {

@@ -25,16 +25,11 @@ import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { SECTION_KEYS, SECTION_LABELS, type ForumSection } from "@workspace/forum-sections";
 
-const SECTION_LABELS: Record<string, string> = {
-  carpool: "Carpool",
-  academic: "Academic",
-  roommate: "Find Roommate",
-  other: "Other"
-};
 
 const postSchema = z.object({
-  section: z.enum(["carpool", "academic", "roommate", "other"] as const, {
+  section: z.enum(SECTION_KEYS as [ForumSection, ...ForumSection[]], {
     required_error: "Please select a section",
   }),
   title: z.string().min(1, "Title is required").max(200, "Title is too long"),

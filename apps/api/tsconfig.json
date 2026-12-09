@@ -13,6 +13,9 @@
   ],
   "references": [
     {
+      "path": "../../packages/forum-sections"
+    },
+    {
       "path": "../../packages/planner-engine"
     },
     {

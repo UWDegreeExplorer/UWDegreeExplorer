@@ -1,6 +1,6 @@
 import { db, usersTable, postsTable, commentsTable, likesTable, bookmarksTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { SECTION_LABELS } from "../../../forum/public";
+import { sectionLabel } from "../../../forum/public";
 import { displayStatus } from "../../domain/moderation-policy";
 import { authorSummary, countBy, openReportCounts, type UserRow } from "./common";
 
@@ -17,7 +17,7 @@ export async function serializePosts(rows: Array<{ post: typeof postsTable.$infe
     title: post.title,
     content: post.body,
     section: post.section,
-    sectionLabel: SECTION_LABELS[post.section] ?? post.section,
+    sectionLabel: sectionLabel(post.section),
     author: authorSummary(author),
     anonymous: post.isAnonymous,
     status: displayStatus(post.status, flags.get(post.id) ?? 0),

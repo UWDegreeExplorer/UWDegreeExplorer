@@ -73,6 +73,7 @@
     "@types/react-google-recaptcha": "^2.1.9"
   },
   "dependencies": {
-    "@workspace/api-client-react": "workspace:*"
+    "@workspace/api-client-react": "workspace:*",
+    "@workspace/forum-sections": "workspace:*"
   }
 }

@@ -22,6 +22,7 @@ import {
   ClipboardCheck
 } from "lucide-react";
 import { type SectionFilter, SECTION_LABELS, SECTION_ICONS } from "@/lib/constants";
+import { isForumSection } from "@workspace/forum-sections";
 
 export function SectionRail({
   active,
@@ -112,7 +113,7 @@ export function SectionRail({
             title="Sections"
             className={[
               "w-full flex items-center justify-center h-10 w-10 mx-auto rounded-md text-sm font-medium transition-all relative",
-              (active === "carpool" || active === "academic" || active === "roommate" || active === "other")
+              isForumSection(active)
                 ? "bg-primary/10 text-primary"
                 : "text-foreground/80 hover:bg-accent hover:text-foreground",
             ].join(" ")}

@@ -4,6 +4,9 @@
   "files": [],
   "references": [
     {
+      "path": "./packages/forum-sections"
+    },
+    {
       "path": "./packages/db"
     },
     {

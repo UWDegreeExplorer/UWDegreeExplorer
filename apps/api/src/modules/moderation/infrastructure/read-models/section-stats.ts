@@ -1,6 +1,6 @@
 import { db, postsTable, commentsTable } from "@workspace/db";
 import { count, sql } from "drizzle-orm";
-import { SECTION_LABELS, SECTION_ORDER } from "../../../forum/public";
+import { SECTION_KEYS, sectionLabel } from "../../../forum/public";
 import { startOfToday } from "./common";
 
 export async function sectionStats() {
@@ -15,9 +15,9 @@ export async function sectionStats() {
     .from(postsTable)
     .groupBy(postsTable.section);
   const by = new Map(rows.map((r) => [r.section, r]));
-  return SECTION_ORDER.map((section) => ({
+  return SECTION_KEYS.map((section) => ({
     section,
-    label: SECTION_LABELS[section]!,
+    label: sectionLabel(section),
     postCount: Number(by.get(section)?.postCount ?? 0),
     commentCount: Number(by.get(section)?.commentCount ?? 0),
     activeToday: Number(by.get(section)?.activeToday ?? 0),

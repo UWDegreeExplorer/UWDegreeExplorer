@@ -94,6 +94,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../packages/api-client-react
+      '@workspace/forum-sections':
+        specifier: workspace:*
+        version: link:../../packages/forum-sections
     devDependencies:
       '@hookform/resolvers':
         specifier: ^3.10.0
@@ -290,6 +293,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@workspace/forum-sections':
+        specifier: workspace:*
+        version: link:../../packages/forum-sections
       '@workspace/planner-engine':
         specifier: workspace:*
         version: link:../../packages/planner-engine
@@ -526,6 +532,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../packages/api-client-react
+      '@workspace/forum-sections':
+        specifier: workspace:*
+        version: link:../../packages/forum-sections
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -644,6 +653,12 @@ importers:
       tsx:
         specifier: 'catalog:'
         version: 4.21.0
+
+  packages/forum-sections:
+    devDependencies:
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
 
   packages/planner-engine:
     devDependencies:
