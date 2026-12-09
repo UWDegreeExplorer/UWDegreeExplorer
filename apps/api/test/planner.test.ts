@@ -50,10 +50,34 @@ describe("planner", () => {
     await request(app).get("/api/planner/schedules").expect(401);
   });
 
-  it("manages grade courses and components per user", async () => {
+  it("manages grade courses and components per user and blocks cross-user IDOR", async () => {
     const u = await signUp();
     const other = await signUp();
     expect((await u.agent.get("/api/planner/grades")).status).toBe(200);
     await other.agent.delete("/api/planner/grades/course/1").expect(403);
+    await u.agent.delete("/api/planner/grades/course/not-a-number").expect(400);
+
+    // Seed one grade course for each user via schedules + sync
+    await u.agent.post("/api/planner/schedules").send({ term: "Fall 2026", courses: [{ courseCode: "CS 135" }] }).expect(200);
+    await u.agent.post("/api/planner/grades/sync").expect(200);
+    const uGrades = (await u.agent.get("/api/planner/grades")).body;
+    const uCourseId = uGrades[0].id;
+
+    await other.agent.post("/api/planner/schedules").send({ term: "Fall 2026", courses: [{ courseCode: "MATH 135" }] }).expect(200);
+    await other.agent.post("/api/planner/grades/sync").expect(200);
+    const otherGrades = (await other.agent.get("/api/planner/grades")).body;
+    const otherCourseId = otherGrades[0].id;
+
+    // User A creates a grade component
+    const compRes = await u.agent
+      .post("/api/planner/grades/components")
+      .send({ courseGradeId: uCourseId, name: "Midterm", weight: 30, score: 90, isLeaf: true })
+      .expect(200);
+
+    // User B tries to overwrite User A's component by passing User B's own courseGradeId + User A's component id
+    await other.agent
+      .post("/api/planner/grades/components")
+      .send({ id: compRes.body.id, courseGradeId: otherCourseId, name: "Hacked", weight: 100, score: 0, isLeaf: true })
+      .expect(404);
   });
 });

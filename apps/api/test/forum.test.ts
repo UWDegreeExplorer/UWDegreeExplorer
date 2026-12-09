@@ -107,6 +107,14 @@ describe("forum", () => {
     await u.agent.delete(`/api/drafts/${d.body.id}`).expect(200);
   });
 
+  it("rejects invalid IDs and comments on missing posts", async () => {
+    const u = await signUp();
+    await u.agent.post("/api/posts/not-a-number/comments").send({ body: "hi", anonymous: false }).expect(400);
+    await u.agent.post("/api/posts/999999/comments").send({ body: "hi", anonymous: false }).expect(404);
+    await u.agent.delete("/api/posts/not-a-number").expect(400);
+    await u.agent.delete("/api/drafts/not-a-number").expect(400);
+  });
+
   it("serves section stats and activity", async () => {
     const u = await signUp();
     await createPost(u.agent);
