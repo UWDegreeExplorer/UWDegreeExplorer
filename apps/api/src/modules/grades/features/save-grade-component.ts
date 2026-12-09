@@ -3,13 +3,13 @@ import { db } from "@workspace/db";
 import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 4. Upsert a grade component
-router.post("/planner/grades/components", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   const { id, courseGradeId, parentId, name, weight, score, isLeaf } = req.body;
 

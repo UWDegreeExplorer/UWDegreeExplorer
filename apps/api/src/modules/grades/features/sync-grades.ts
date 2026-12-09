@@ -3,13 +3,13 @@ import { db } from "@workspace/db";
 import { userCourseGrades } from "@workspace/db/schema";
 import { listSavedSchedules } from "../../schedule/public";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 2. Sync courses from user_schedules
-router.post("/planner/grades/sync", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.post("/planner/grades/sync", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   try {
     // Get all schedules

@@ -1,9 +1,11 @@
 import { Router, type IRouter } from "express";
-import { db, conversationParticipantsTable, usersTable, connectRequestsTable } from "@workspace/db";
+import { db, connectRequestsTable } from "@workspace/db";
 import { findPostAuthorship, findCommentAuthorship } from "../../forum/public";
+import { findAccount } from "../../identity/public";
 import { publish } from "../../../shared/events/event-bus";
-import { eq, and, sql, aliasedTable } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { z } from "zod";
+import { findDirectConversation } from "../application/conversations";
 
 const router: IRouter = Router();
 
@@ -42,30 +44,16 @@ router.post("/dm/connect-requests", async (req, res) => {
   }
 
   // Check if target is blocked
-  const [targetUser] = await db
-    .select({ status: usersTable.status })
-    .from(usersTable)
-    .where(eq(usersTable.id, targetUserId))
-    .limit(1);
-
+  const targetUser = await findAccount(targetUserId);
   if (targetUser?.status === "blocked") {
     res.status(403).json({ message: "Target user is blocked" });
     return;
   }
 
   // Check if a conversation already exists between the two users
-  const p1 = aliasedTable(conversationParticipantsTable, "p1");
-  const p2 = aliasedTable(conversationParticipantsTable, "p2");
-
-  const [existingConversation] = await db
-    .select({ id: p1.conversationId })
-    .from(p1)
-    .innerJoin(p2, eq(p1.conversationId, p2.conversationId))
-    .where(and(eq(p1.userId, userId), eq(p2.userId, targetUserId)))
-    .limit(1);
-
-  if (existingConversation) {
-    res.json({ status: "connected", conversationId: existingConversation.id });
+  const existingConversationId = await findDirectConversation(db, userId, targetUserId);
+  if (existingConversationId) {
+    res.json({ status: "connected", conversationId: existingConversationId });
     return;
   }
 

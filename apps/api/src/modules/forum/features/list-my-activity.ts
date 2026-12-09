@@ -2,16 +2,13 @@ import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, bookmarksTable, likesTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
 import { visiblePosts, visibleComments } from "../infrastructure/visibility-filters";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // GET /api/posts/activity - Unified feed of user's posts and comments
-router.get("/posts/activity", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.get("/posts/activity", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const userPosts = await db
     .select({

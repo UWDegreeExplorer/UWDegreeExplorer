@@ -3,15 +3,15 @@ import { db } from "@workspace/db";
 import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 3. Get detailed breakdown for a course
-router.get("/planner/grades/:term/:courseCode", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-  const { term, courseCode } = req.params;
+router.get("/planner/grades/:term/:courseCode", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const term = req.params.term as string;
+  const courseCode = req.params.courseCode as string;
 
   try {
     const [courseGrade] = await db

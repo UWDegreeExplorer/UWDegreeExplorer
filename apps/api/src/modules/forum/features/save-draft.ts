@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { draftsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
@@ -17,12 +18,8 @@ const DraftSchema = z.object({
 
 // Create or update a draft
 // If ID is provided, update. Otherwise create.
-router.post("/drafts", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Not logged in" });
-    return;
-  }
+router.post("/drafts", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const parsed = DraftSchema.safeParse(req.body);
   if (!parsed.success) {

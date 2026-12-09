@@ -3,6 +3,7 @@ import { db, usersTable } from "@workspace/db";
 import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
@@ -10,12 +11,8 @@ const SendCodeBody = z.object({
   email: z.string().email(),
 });
 
-router.post("/auth/student-verification/send-code", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.post("/auth/student-verification/send-code", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const parsed = SendCodeBody.safeParse(req.body);
   if (!parsed.success) {

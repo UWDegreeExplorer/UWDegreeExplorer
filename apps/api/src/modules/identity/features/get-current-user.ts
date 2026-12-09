@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();
 
@@ -16,18 +17,7 @@ router.get("/auth/me", async (req, res) => {
     return;
   }
   res.json({
-    user: {
-      id: user.id,
-      username: user.username,
-      displayName: user.displayName,
-      email: user.email,
-      isAdmin: user.isAdmin,
-      isStudentVerified: user.isStudentVerified,
-      studentEmail: user.studentEmail,
-      createdAt: user.createdAt,
-      avatarUrl: user.avatarUrl ?? null,
-      status: user.status,
-    },
+    user: toPublicUser(user),
   });
 });
 

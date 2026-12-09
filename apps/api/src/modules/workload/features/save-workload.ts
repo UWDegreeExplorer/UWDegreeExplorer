@@ -1,12 +1,12 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.post("/planner/workload", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.post("/planner/workload", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   const { term, courses, score } = req.body;
   try {

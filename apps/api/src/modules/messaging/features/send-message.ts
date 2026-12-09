@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, conversationParticipantsTable, messagesTable, usersTable } from "@workspace/db";
+import { db, conversationsTable, conversationParticipantsTable, messagesTable } from "@workspace/db";
+import { findAccount } from "../../identity/public";
 import { publish } from "../../../shared/events/event-bus";
-import { eq, and, ne, or } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
 import { checkParticipation } from "../application/participation";
 
@@ -29,10 +30,9 @@ router.post("/dm/conversations/:id/messages", async (req, res) => {
   }
 
   // Check if the other participant is blocked
-  const [otherParticipant] = await db
-    .select({ id: usersTable.id, status: usersTable.status, displayName: usersTable.displayName })
+  const [otherParticipantRow] = await db
+    .select({ userId: conversationParticipantsTable.userId })
     .from(conversationParticipantsTable)
-    .innerJoin(usersTable, eq(conversationParticipantsTable.userId, usersTable.id))
     .where(
       and(
         eq(conversationParticipantsTable.conversationId, id),
@@ -41,6 +41,7 @@ router.post("/dm/conversations/:id/messages", async (req, res) => {
     )
     .limit(1);
 
+  const otherParticipant = otherParticipantRow ? await findAccount(otherParticipantRow.userId) : null;
   if (otherParticipant?.status === "blocked") {
     res.status(403).json({ message: "Cannot send messages to a blocked user" });
     return;

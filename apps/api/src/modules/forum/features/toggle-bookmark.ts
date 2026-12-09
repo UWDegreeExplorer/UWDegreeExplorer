@@ -1,17 +1,14 @@
 import { Router, type IRouter } from "express";
 import { db, bookmarksTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.post("/posts/:id/bookmark", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.post("/posts/:id/bookmark", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
-  const id = parseInt(req.params.id);
+  const id = parseInt(req.params.id as string);
   if (isNaN(id)) {
     res.status(400).json({ message: "Invalid ID" });
     return;

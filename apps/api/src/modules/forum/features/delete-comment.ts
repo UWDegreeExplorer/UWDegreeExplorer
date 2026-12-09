@@ -4,18 +4,15 @@ import { hideCommentThread } from "../application/comment-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
 import { isAdministrator } from "../../identity/public";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // Delete a comment
-router.delete("/comments/:id", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.delete("/comments/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
-  const commentId = parseInt(req.params.id);
+  const commentId = parseInt(req.params.id as string);
   if (isNaN(commentId)) {
     res.status(400).json({ message: "Invalid comment ID" });
     return;

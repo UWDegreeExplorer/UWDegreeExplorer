@@ -4,15 +4,12 @@ import { CreatePostBody } from "@workspace/api-zod";
 import { findAccount } from "../../identity/public";
 import { isValidSection } from "../domain/sections";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.post("/posts", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Only logged-in users can create posts" });
-    return;
-  }
+router.post("/posts", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const parsed = CreatePostBody.safeParse(req.body);
   if (!parsed.success) {

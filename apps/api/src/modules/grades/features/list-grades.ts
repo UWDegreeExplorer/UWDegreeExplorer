@@ -4,13 +4,13 @@ import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { listSavedSchedules } from "../../schedule/public";
 import { eq, sql, inArray } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 1. Get all grade summaries for the user
-router.get("/planner/grades", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.get("/planner/grades", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   try {
     const grades = await db

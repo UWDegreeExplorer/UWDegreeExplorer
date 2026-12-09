@@ -2,16 +2,13 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { draftsTable, postsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // Get all drafts for current user
-router.get("/drafts", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Not logged in" });
-    return;
-  }
+router.get("/drafts", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   try {
     const drafts = await db

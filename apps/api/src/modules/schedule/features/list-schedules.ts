@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
@@ -11,12 +12,8 @@ const router: IRouter = Router();
  * GET /schedules
  * Returns a list of saved schedule metadata for the authenticated user.
  */
-router.get("/planner/schedules", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
+router.get("/planner/schedules", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   try {
     const schedules = await db

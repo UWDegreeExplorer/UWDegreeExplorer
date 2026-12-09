@@ -1,11 +1,11 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, conversationParticipantsTable, usersTable } from "@workspace/db";
-import { eq, and, aliasedTable } from "drizzle-orm";
+import { db } from "@workspace/db";
 import { z } from "zod";
+import { findAccount } from "../../identity/public";
+import { findOrCreateDirectConversation } from "../application/conversations";
 
 const router: IRouter = Router();
 
-// 2. POST /conversations - 创建或获取与某个用户的会话 (非匿名)
 const CreateConversationSchema = z.object({
   targetUserId: z.number(),
 });
@@ -25,13 +25,7 @@ router.post("/dm/conversations", async (req, res) => {
     return;
   }
 
-  // Check if user exists and is not blocked
-  const [targetUser] = await db
-    .select({ status: usersTable.status })
-    .from(usersTable)
-    .where(eq(usersTable.id, targetUserId))
-    .limit(1);
-
+  const targetUser = await findAccount(targetUserId);
   if (!targetUser) {
     res.status(404).json({ message: "Target user not found" });
     return;
@@ -42,38 +36,11 @@ router.post("/dm/conversations", async (req, res) => {
     return;
   }
 
-  // Find existing conversation
-  const p1 = aliasedTable(conversationParticipantsTable, "p1");
-  const p2 = aliasedTable(conversationParticipantsTable, "p2");
+  const { id, created } = await db.transaction((tx) =>
+    findOrCreateDirectConversation(tx, userId, targetUserId),
+  );
 
-  const [existing] = await db
-    .select({ id: p1.conversationId })
-    .from(p1)
-    .innerJoin(p2, eq(p1.conversationId, p2.conversationId))
-    .where(and(eq(p1.userId, userId), eq(p2.userId, targetUserId)))
-    .limit(1);
-
-  if (existing) {
-    res.json({ id: existing.id });
-    return;
-  }
-
-  // Create new conversation
-  const newConversationId = await db.transaction(async (tx) => {
-    const [conv] = await tx
-      .insert(conversationsTable)
-      .values({})
-      .returning({ id: conversationsTable.id });
-
-    await tx.insert(conversationParticipantsTable).values([
-      { conversationId: conv.id, userId: userId },
-      { conversationId: conv.id, userId: targetUserId },
-    ]);
-
-    return conv.id;
-  });
-
-  res.status(201).json({ id: newConversationId });
+  res.status(created ? 201 : 200).json({ id });
 });
 
 export default router;

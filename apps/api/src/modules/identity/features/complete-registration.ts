@@ -3,6 +3,7 @@ import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { verifyCode } from "../application/verification-codes";
 import { emailVerificationsTable } from "@workspace/db";
+import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();
 
@@ -24,16 +25,7 @@ router.post("/auth/register/verify", async (req, res) => {
 
   await db.delete(emailVerificationsTable).where(eq(emailVerificationsTable.email, email));
   req.session.userId = user.id;
-  res.json({
-    id: user.id,
-    username: user.username,
-    displayName: user.displayName,
-    email: user.email,
-    isAdmin: user.isAdmin,
-    isStudentVerified: user.isStudentVerified,
-    studentEmail: user.studentEmail,
-    createdAt: user.createdAt,
-  });
+  res.json(toPublicUser(user));
 });
 
 export default router;

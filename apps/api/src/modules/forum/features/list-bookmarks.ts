@@ -3,16 +3,13 @@ import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable }
 import { eq, desc, sql, and } from "drizzle-orm";
 import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // GET /api/posts/bookmarks - Get user's bookmarked posts
-router.get("/posts/bookmarks", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.get("/posts/bookmarks", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const rows = await db
     .select({
