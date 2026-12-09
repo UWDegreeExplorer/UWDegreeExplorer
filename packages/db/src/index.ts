@@ -27,7 +27,24 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  // Connections per API process. Keep (instances × max) below the server's
+  // max_connections, leaving room for backups, migrations and psql.
+  max: Number(process.env.DB_POOL_MAX) || 10,
+  // Fail fast instead of queueing forever when the database is unreachable
+  // or every connection is busy.
+  connectionTimeoutMillis: 5_000,
+  idleTimeoutMillis: 30_000,
+  // A runaway query is cancelled by Postgres rather than holding a connection.
+  statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT_MS) || 15_000,
+});
+
+// An idle client losing its connection (e.g. a database restart or
+// failover) must not crash the process; the pool replaces the client.
+pool.on("error", (err) => {
+  console.error("Idle database client error:", err.message);
+});
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";

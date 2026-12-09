@@ -8,8 +8,15 @@ import { identifyViewer } from "./modules/access/public";
 import { errorHandler } from "./shared/http/error-handler";
 import { requestLogger } from "./shared/http/request-logger";
 
+function trustProxySetting(value: string | undefined): number | string {
+  if (!value) return 1;
+  return /^\d+$/.test(value) ? Number(value) : value;
+}
+
 const app: Express = express();
-app.set("trust proxy", 1);
+// How many reverse proxies sit in front of the API (nginx on the VM = 1).
+// req.ip, and so rate limiting, depends on this being exact.
+app.set("trust proxy", trustProxySetting(process.env.TRUST_PROXY));
 
 app.use(requestLogger);
 app.use(corsMiddleware);
