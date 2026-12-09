@@ -5,6 +5,7 @@ import { publish } from "../../../shared/events/event-bus";
 import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
 import { checkParticipation } from "../application/participation";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -14,7 +15,7 @@ const SendMessageSchema = z.object({
 });
 
 router.post("/dm/conversations/:id/messages", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
   const parsed = SendMessageSchema.safeParse(req.body);
 

@@ -4,13 +4,13 @@ import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { listSavedSchedules } from "../../schedule/public";
 import { eq, sql, inArray } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 import { calculateCourseGradeSummary } from "../domain/grade-calculator";
 
 const router: IRouter = Router();
 
 // 1. Get all grade summaries for the user
-router.get("/planner/grades", requireAuthJson, async (req, res) => {
+router.get("/planner/grades", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
   try {
@@ -51,7 +51,7 @@ router.get("/planner/grades", requireAuthJson, async (req, res) => {
     return res.json(gradesWithStats);
   } catch (error) {
     logger.error({ error }, "Failed to fetch grades");
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

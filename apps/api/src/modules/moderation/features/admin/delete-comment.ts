@@ -1,7 +1,7 @@
 /** DELETE /admin/comments/:id — hide a comment thread and resolve its reports. */
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { currentUserId } from "../../../../shared/http/auth";
+import { currentUserId } from "../../../access/public";
 import { publish } from "../../../../shared/events/event-bus";
 import { findComment, hideCommentThread } from "../../../forum/public";
 import { NotFound } from "../../application/errors";
@@ -27,7 +27,7 @@ async function deleteComment(actorId: number, commentId: number) {
 router.delete("/admin/comments/:id", async (req, res) => {
   const id = intParam(req.params.id);
   if (!id) {
-    res.status(400).json({ error: "Invalid id" });
+    res.status(400).json({ message: "Invalid id" });
     return;
   }
   try {

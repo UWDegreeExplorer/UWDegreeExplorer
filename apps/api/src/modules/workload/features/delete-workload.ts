@@ -2,11 +2,11 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
-router.delete("/planner/workload/:term", requireAuthJson, async (req, res) => {
+router.delete("/planner/workload/:term", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const term = req.params.term as string;
 
@@ -14,7 +14,7 @@ router.delete("/planner/workload/:term", requireAuthJson, async (req, res) => {
     await db.delete(userWorkloads).where(and(eq(userWorkloads.userId, userId), eq(userWorkloads.term, term)));
     return res.json({ success: true });
   } catch (error) {
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

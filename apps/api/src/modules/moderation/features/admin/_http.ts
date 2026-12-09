@@ -11,11 +11,11 @@ export function intParam(value: unknown): number | null {
 /** Maps moderation errors to HTTP responses; rethrows anything else. */
 export function sendModerationError(res: Response, err: unknown): void {
   if (err instanceof NotFound) {
-    res.status(404).json({ error: err.message });
+    res.status(404).json({ message: err.message });
     return;
   }
   if (err instanceof ModerationRuleViolation) {
-    res.status(409).json({ error: err.message });
+    res.status(409).json({ message: err.message });
     return;
   }
   throw err;

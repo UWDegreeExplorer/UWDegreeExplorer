@@ -10,7 +10,7 @@ router.get("/planner/degree-rules", async (_req, res) => {
     res.json({ programs: await degreeDeps.programs.list() });
   } catch (error) {
     logger.error({ error }, "Failed to list degree rules from DB");
-    res.status(500).json({ error: "Failed to list degree rules" });
+    res.status(500).json({ message: "Failed to list degree rules" });
   }
 });
 

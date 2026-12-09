@@ -1,6 +1,6 @@
 /** POST /admin/users/:id/block — block an account and sign it out everywhere. */
 import { Router, type IRouter } from "express";
-import { currentUserId } from "../../../../shared/http/auth";
+import { currentUserId } from "../../../access/public";
 import { findAccount, setAccountStatus, endAllSessions } from "../../../identity/public";
 import { assertCanBlock } from "../../domain/moderation-policy";
 import { NotFound } from "../../application/errors";
@@ -21,7 +21,7 @@ async function blockUser(actorId: number, targetId: number, reason: string | nul
 router.post("/admin/users/:id/block", async (req, res) => {
   const id = intParam(req.params.id);
   if (!id) {
-    res.status(400).json({ error: "Invalid id" });
+    res.status(400).json({ message: "Invalid id" });
     return;
   }
   const reason = typeof req.query.reason === "string" ? req.query.reason : (req.body?.reason ?? null);

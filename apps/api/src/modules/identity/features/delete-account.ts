@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 import { endAllSessions } from "../application/accounts";
 
 const router: IRouter = Router();

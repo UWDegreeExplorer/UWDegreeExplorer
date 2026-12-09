@@ -3,7 +3,7 @@ import { db, usersTable } from "@workspace/db";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 

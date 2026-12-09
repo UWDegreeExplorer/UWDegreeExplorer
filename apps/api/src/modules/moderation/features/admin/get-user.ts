@@ -35,7 +35,7 @@ router.get("/admin/users/:id", async (req, res) => {
   const id = intParam(req.params.id);
   const detail = id ? await getUserDetail(id) : null;
   if (!detail) {
-    res.status(404).json({ error: "User not found" });
+    res.status(404).json({ message: "User not found" });
     return;
   }
   res.json(detail);

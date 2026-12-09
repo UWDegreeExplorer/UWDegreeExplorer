@@ -3,8 +3,7 @@ import { db, commentsTable } from "@workspace/db";
 import { hideCommentThread } from "../application/comment-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
-import { isAdministrator } from "../../identity/public";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId, currentViewer } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -29,7 +28,7 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
     return;
   }
 
-  if (!canRemoveContent(comment, { id: userId, isAdmin: await isAdministrator(userId) })) {
+  if (!canRemoveContent(comment, currentViewer(req))) {
     res.status(403).json({ message: "Forbidden" });
     return;
   }

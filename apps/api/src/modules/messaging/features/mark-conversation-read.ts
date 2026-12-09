@@ -2,12 +2,13 @@ import { Router, type IRouter } from "express";
 import { db, conversationParticipantsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { checkParticipation } from "../application/participation";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 5. POST /conversations/:id/read - 标记已读
 router.post("/dm/conversations/:id/read", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
 
   const isParticipant = await checkParticipation(userId, id);

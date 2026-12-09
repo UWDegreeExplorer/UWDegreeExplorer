@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
 import { eq, and, not } from "drizzle-orm";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -10,7 +10,7 @@ const router: IRouter = Router();
  * GET /schedules/:term
  * Returns the full JSON payload of a saved schedule for a specific term.
  */
-router.get("/planner/schedules/:term", requireAuthJson, async (req, res) => {
+router.get("/planner/schedules/:term", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const term = req.params.term as string;
 
@@ -22,14 +22,14 @@ router.get("/planner/schedules/:term", requireAuthJson, async (req, res) => {
       .limit(1);
 
     if (!schedule) {
-      res.status(404).json({ error: "Schedule not found" });
+      res.status(404).json({ message: "Schedule not found" });
       return;
     }
 
     res.json(schedule);
   } catch (error) {
     logger.error({ error }, "Failed to fetch schedule detail");
-    res.status(500).json({ error: "Internal Server Error" });
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

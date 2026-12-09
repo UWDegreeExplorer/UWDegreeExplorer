@@ -4,7 +4,7 @@ import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { logger } from "../../../shared/infrastructure/logger";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -18,11 +18,11 @@ const SaveGradeComponentSchema = z.object({
   isLeaf: z.boolean().optional().default(true),
 });
 
-router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
+router.post("/planner/grades/components", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const parsed = SaveGradeComponentSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Invalid grade component data" });
+    return res.status(400).json({ message: "Invalid grade component data" });
   }
 
   const { id, courseGradeId, parentId, name, weight, score, isLeaf } = parsed.data;
@@ -34,7 +34,7 @@ router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
       .where(and(eq(userCourseGrades.id, courseGradeId), eq(userCourseGrades.userId, userId)))
       .limit(1);
 
-    if (!courseGrade) return res.status(403).json({ error: "Forbidden" });
+    if (!courseGrade) return res.status(403).json({ message: "Forbidden" });
 
     if (parentId != null) {
       const [parent] = await db
@@ -47,7 +47,7 @@ router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
           ),
         )
         .limit(1);
-      if (!parent) return res.status(400).json({ error: "Invalid parent component" });
+      if (!parent) return res.status(400).json({ message: "Invalid parent component" });
     }
 
     if (id !== undefined) {
@@ -61,7 +61,7 @@ router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
           ),
         )
         .returning();
-      if (!updated) return res.status(404).json({ error: "Component not found" });
+      if (!updated) return res.status(404).json({ message: "Component not found" });
       return res.json(updated);
     }
 
@@ -72,7 +72,7 @@ router.post("/planner/grades/components", requireAuthJson, async (req, res) => {
     return res.json(created);
   } catch (error) {
     logger.error({ error }, "Failed to save grade component");
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

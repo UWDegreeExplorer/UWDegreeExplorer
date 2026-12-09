@@ -113,7 +113,7 @@ router.get("/planner/breadth/graph", async (req, res) => {
     return res.json({ nodes: nodesToReturn, links: finalLinks });
   } catch (error) {
     logger.error({ error }, "Graph API error");
-    return res.status(500).json({ error: "Failed to build course graph" });
+    return res.status(500).json({ message: "Failed to build course graph" });
   }
 });
 

@@ -3,12 +3,13 @@ import { db, connectRequestsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { findOrCreateDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 2.2 POST /connect-requests/:id/accept
 router.post("/dm/connect-requests/:id/accept", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
 
   const [request] = await db

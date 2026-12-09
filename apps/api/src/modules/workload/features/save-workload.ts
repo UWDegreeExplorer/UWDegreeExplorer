@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -12,11 +12,11 @@ const SaveWorkloadBody = z.object({
   score: z.number(),
 });
 
-router.post("/planner/workload", requireAuthJson, async (req, res) => {
+router.post("/planner/workload", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const parsed = SaveWorkloadBody.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Invalid workload payload" });
+    return res.status(400).json({ message: "Invalid workload payload" });
   }
 
   const { term, courses, score } = parsed.data;
@@ -30,7 +30,7 @@ router.post("/planner/workload", requireAuthJson, async (req, res) => {
       });
     return res.json({ success: true });
   } catch (error) {
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

@@ -2,11 +2,11 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
-router.get("/planner/workload", requireAuthJson, async (req, res) => {
+router.get("/planner/workload", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
   try {
@@ -17,7 +17,7 @@ router.get("/planner/workload", requireAuthJson, async (req, res) => {
       .orderBy(sql`${userWorkloads.term} DESC`);
     return res.json(results);
   } catch (error) {
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

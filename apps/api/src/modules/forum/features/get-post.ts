@@ -5,7 +5,7 @@ import { snapshotAuthorName } from "../domain/author-display";
 import { canViewPost } from "../domain/content-visibility";
 import { visibleComments } from "../infrastructure/visibility-filters";
 import { postBookmarkCount, postLikeCount } from "../infrastructure/post-counters";
-import { isAdministrator } from "../../identity/public";
+import { optionalViewer } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -16,9 +16,9 @@ router.get("/posts/:id", async (req, res) => {
     return;
   }
 
-  const sessionUserId = req.session.userId ?? null;
-
-  const viewerIsAdmin = sessionUserId ? await isAdministrator(sessionUserId) : false;
+  const viewer = optionalViewer(req);
+  const sessionUserId = viewer?.id ?? null;
+  const viewerIsAdmin = viewer?.isAdmin ?? false;
 
   const [postData] = await db
     .select({
@@ -73,7 +73,7 @@ router.get("/posts/:id", async (req, res) => {
     viewerIsAdmin ||
     (sessionUserId != null && post.authorId === sessionUserId);
 
-  const userId = req.session.userId;
+  const userId = optionalViewer(req)?.id;
   const [data] = await db
     .select({
       bookmarkCount: postBookmarkCount(),

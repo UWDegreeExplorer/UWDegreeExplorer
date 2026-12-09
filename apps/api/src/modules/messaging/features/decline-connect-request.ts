@@ -2,12 +2,13 @@ import { Router, type IRouter } from "express";
 import { db, connectRequestsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
 import { eq, and } from "drizzle-orm";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 2.3 POST /connect-requests/:id/decline
 router.post("/dm/connect-requests/:id/decline", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
 
   const [request] = await db

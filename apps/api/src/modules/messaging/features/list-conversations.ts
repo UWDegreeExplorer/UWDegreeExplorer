@@ -1,12 +1,13 @@
 import { Router, type IRouter } from "express";
 import { db, conversationsTable, conversationParticipantsTable, messagesTable, usersTable } from "@workspace/db";
 import { eq, and, ne, desc, sql, aliasedTable } from "drizzle-orm";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 1. GET /conversations - 获取当前用户会话列表
 router.get("/dm/conversations", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
 
   // We want to find all conversations the user is in,
   // and for each, get the information of the OTHER participant.

@@ -17,7 +17,7 @@ router.post("/planner/parse-schedule", (req, res) => {
   const parsed = ParseScheduleBody.safeParse(req.body);
   if (!parsed.success) {
     logger.warn("Parse schedule called with no text");
-    res.status(400).json({ error: "No text provided" });
+    res.status(400).json({ message: "No text provided" });
     return;
   }
 
@@ -30,7 +30,7 @@ router.post("/planner/parse-schedule", (req, res) => {
     res.json(result);
   } catch (error) {
     logger.error({ error }, "Failed to parse schedule");
-    res.status(500).json({ error: "Failed to parse schedule" });
+    res.status(500).json({ message: "Failed to parse schedule" });
   }
 });
 

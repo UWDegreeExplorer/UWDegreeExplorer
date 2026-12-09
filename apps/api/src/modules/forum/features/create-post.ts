@@ -4,7 +4,7 @@ import { CreatePostBody } from "@workspace/api-zod";
 import { findAccount } from "../../identity/public";
 import { isValidSection } from "../domain/sections";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 

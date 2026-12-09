@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 import { toggleLike } from "../application/toggle-like";
 
 const router: IRouter = Router();

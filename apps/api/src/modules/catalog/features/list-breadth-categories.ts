@@ -19,7 +19,7 @@ router.get("/planner/breadth/categories", async (req, res) => {
     return res.json(list);
   } catch (error) {
     logger.error({ error }, "Failed to fetch breadth categories");
-    return res.status(500).json({ error: "Failed to fetch categories" });
+    return res.status(500).json({ message: "Failed to fetch categories" });
   }
 });
 

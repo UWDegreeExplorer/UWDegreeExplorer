@@ -10,7 +10,7 @@ const router: IRouter = Router();
 router.post("/admin/reports/:id/dismiss", async (req, res) => {
   const id = intParam(req.params.id);
   if (!id) {
-    res.status(400).json({ error: "Invalid id" });
+    res.status(400).json({ message: "Invalid id" });
     return;
   }
   try {

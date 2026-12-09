@@ -61,7 +61,7 @@ async function listPosts(q: PostQuery) {
 router.get("/admin/posts", async (req, res) => {
   const q = ListQuery.safeParse(req.query);
   if (!q.success) {
-    res.status(400).json({ error: q.error.message });
+    res.status(400).json({ message: q.error.message });
     return;
   }
   res.json(await listPosts(q.data));

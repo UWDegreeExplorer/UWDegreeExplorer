@@ -1,7 +1,7 @@
 /** DELETE /admin/posts/:id — permanently remove a post. */
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { currentUserId } from "../../../../shared/http/auth";
+import { currentUserId } from "../../../access/public";
 import { publish } from "../../../../shared/events/event-bus";
 import { findPost, removePost } from "../../../forum/public";
 import { NotFound } from "../../application/errors";
@@ -25,7 +25,7 @@ async function deletePost(actorId: number, postId: number) {
 router.delete("/admin/posts/:id", async (req, res) => {
   const id = intParam(req.params.id);
   if (!id) {
-    res.status(400).json({ error: "Invalid id" });
+    res.status(400).json({ message: "Invalid id" });
     return;
   }
   try {

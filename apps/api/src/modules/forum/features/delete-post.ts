@@ -3,8 +3,7 @@ import { db, postsTable } from "@workspace/db";
 import { removePost } from "../application/post-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
-import { isAdministrator } from "../../identity/public";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId, currentViewer } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -28,7 +27,7 @@ router.delete("/posts/:id", requireAuth, async (req, res) => {
     return;
   }
 
-  if (!canRemoveContent(post, { id: userId, isAdmin: await isAdministrator(userId) })) {
+  if (!canRemoveContent(post, currentViewer(req))) {
     res.status(403).json({ message: "Forbidden" });
     return;
   }

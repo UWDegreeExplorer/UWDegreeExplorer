@@ -3,6 +3,7 @@ import { db, postsTable, postViewsTable } from "@workspace/db";
 import { desc, sql, and, eq, notExists } from "drizzle-orm";
 import { visiblePosts } from "../infrastructure/visibility-filters";
 import { logger } from "../../../shared/infrastructure/logger";
+import { optionalViewer } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -10,7 +11,7 @@ const router: IRouter = Router();
 // Logged out: latest 5 visible posts. Logged in: latest 5 visible posts the user has not opened.
 router.get("/stats/recent-activity", async (req, res) => {
   try {
-    const userId = req.session.userId;
+    const userId = optionalViewer(req)?.id;
     const filters = [visiblePosts()];
 
     if (userId) {

@@ -4,9 +4,7 @@
  */
 export {
   findAccount,
-  isAdministrator,
-  isActiveAdministrator,
-  isAccountBlocked,
+  findAccountStanding,
   setAccountStatus,
   endAllSessions,
   type AccountStatus,

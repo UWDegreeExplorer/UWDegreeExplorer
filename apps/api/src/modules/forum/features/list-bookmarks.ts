@@ -4,7 +4,7 @@ import { eq, desc, sql, and } from "drizzle-orm";
 import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
 import { postEngagementCounts, postIsLikedBy } from "../infrastructure/post-counters";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 

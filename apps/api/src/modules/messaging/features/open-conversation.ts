@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { z } from "zod";
 import { findAccount } from "../../identity/public";
 import { findOrCreateDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -11,7 +12,7 @@ const CreateConversationSchema = z.object({
 });
 
 router.post("/dm/conversations", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const parsed = CreateConversationSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ message: "Invalid target user ID" });

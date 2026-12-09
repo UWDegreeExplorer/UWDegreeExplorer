@@ -5,6 +5,7 @@ import { ListPostsQueryParams } from "@workspace/api-zod";
 import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
 import { postEngagementCounts } from "../infrastructure/post-counters";
+import { optionalViewer } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -26,7 +27,7 @@ router.get("/posts", async (req, res) => {
     );
   }
 
-  const userId = req.session.userId;
+  const userId = optionalViewer(req)?.id;
 
   const rows = await db
     .select({

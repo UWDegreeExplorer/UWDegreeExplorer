@@ -16,7 +16,7 @@ const GenerateIcsBody = z.object({
 router.post("/planner/generate-ics", (req, res) => {
   const parsed = GenerateIcsBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid courses data" });
+    res.status(400).json({ message: "Invalid courses data" });
     return;
   }
   try {
@@ -25,7 +25,7 @@ router.post("/planner/generate-ics", (req, res) => {
     res.setHeader("Content-Disposition", "attachment; filename=uw_schedule.ics");
     res.send(ics);
   } catch (error) {
-    res.status(500).json({ error: "Failed to generate ICS" });
+    res.status(500).json({ message: "Failed to generate ICS" });
   }
 });
 

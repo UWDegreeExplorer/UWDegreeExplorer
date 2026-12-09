@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
 import { and, eq, ne, or } from "drizzle-orm";
 import { UpdateCurrentUserBody } from "@workspace/api-zod";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();

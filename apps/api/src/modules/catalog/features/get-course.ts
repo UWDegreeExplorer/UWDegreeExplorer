@@ -53,7 +53,7 @@ router.get("/planner/courses/:id", async (req, res) => {
     }
 
     if (courseData.length === 0) {
-      res.status(404).json({ error: "Course not found" });
+      res.status(404).json({ message: "Course not found" });
       return;
     }
 
@@ -91,7 +91,7 @@ router.get("/planner/courses/:id", async (req, res) => {
     });
   } catch (error) {
     logger.error({ error }, "Failed to fetch course details");
-    res.status(500).json({ error: "Internal Server Error" });
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

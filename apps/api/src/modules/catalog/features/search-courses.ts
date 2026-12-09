@@ -77,7 +77,7 @@ router.get("/planner/courses", async (req, res) => {
     res.json(uniqueResults);
   } catch (error) {
     logger.error({ error }, "Failed to fetch courses");
-    res.status(500).json({ error: "Internal Server Error" });
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

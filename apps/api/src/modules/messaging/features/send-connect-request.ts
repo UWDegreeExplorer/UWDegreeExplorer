@@ -6,6 +6,7 @@ import { publish } from "../../../shared/events/event-bus";
 import { eq, and, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -16,7 +17,7 @@ const CreateConnectRequestSchema = z.object({
 });
 
 router.post("/dm/connect-requests", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const parsed = CreateConnectRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ message: "Invalid request parameters" });

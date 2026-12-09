@@ -18,7 +18,7 @@ const AnalyzeWorkloadBody = z
 router.post("/planner/workload/analyze", async (req, res) => {
   const parsed = AnalyzeWorkloadBody.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "No text or course data provided" });
+    return res.status(400).json({ message: "No text or course data provided" });
   }
 
   try {
@@ -26,7 +26,7 @@ router.post("/planner/workload/analyze", async (req, res) => {
     return res.json(result);
   } catch (error) {
     logger.error({ error }, "Workload analysis failed");
-    return res.status(500).json({ error: "Analysis failed" });
+    return res.status(500).json({ message: "Analysis failed" });
   }
 });
 

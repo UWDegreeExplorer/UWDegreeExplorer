@@ -23,25 +23,12 @@ export async function endAllSessions(userId: number): Promise<void> {
   await db.execute(sql`DELETE FROM "session" WHERE (sess->>'userId')::int = ${userId}`);
 }
 
-export async function isAdministrator(userId: number): Promise<boolean> {
-  const [user] = await db.select({ isAdmin: usersTable.isAdmin }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-  return user?.isAdmin ?? false;
-}
-
-export async function isActiveAdministrator(userId: number): Promise<boolean> {
+/** Role and standing of an account, for access decisions; null if it does not exist. */
+export async function findAccountStanding(userId: number): Promise<{ isAdmin: boolean; status: string } | null> {
   const [user] = await db
     .select({ isAdmin: usersTable.isAdmin, status: usersTable.status })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
-  return Boolean(user?.isAdmin && user.status !== "blocked");
-}
-
-export async function isAccountBlocked(userId: number): Promise<boolean> {
-  const [user] = await db
-    .select({ status: usersTable.status })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-  return user?.status === "blocked";
+  return user ?? null;
 }

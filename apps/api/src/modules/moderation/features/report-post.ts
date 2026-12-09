@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { ReportPostBody } from "@workspace/api-zod";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 import { submitReport } from "../application/submit-report";
 
 const router: IRouter = Router();

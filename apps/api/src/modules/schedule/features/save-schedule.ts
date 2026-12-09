@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
@@ -15,12 +15,12 @@ const SaveScheduleBody = z.object({
  * POST /schedules
  * Saves or updates a full term schedule for the authenticated user.
  */
-router.post("/planner/schedules", requireAuthJson, async (req, res) => {
+router.post("/planner/schedules", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
   const parsed = SaveScheduleBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Missing term or courses data" });
+    res.status(400).json({ message: "Missing term or courses data" });
     return;
   }
   const { term, courses } = parsed.data;
@@ -44,7 +44,7 @@ router.post("/planner/schedules", requireAuthJson, async (req, res) => {
     res.json({ success: true, term });
   } catch (error) {
     logger.error({ error }, "Failed to save schedule");
-    res.status(500).json({ error: "Internal Server Error" });
+    res.status(500).json({ message: "Internal Server Error" });
   }
 });
 

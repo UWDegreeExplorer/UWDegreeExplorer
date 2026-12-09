@@ -3,7 +3,7 @@ import { db, postsTable, commentsTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
 import { visiblePosts, visibleComments } from "../infrastructure/visibility-filters";
 import { postEngagementCounts, postIsBookmarkedBy, postIsLikedBy } from "../infrastructure/post-counters";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 

@@ -3,12 +3,12 @@ import { db } from "@workspace/db";
 import { userCourseGrades } from "@workspace/db/schema";
 import { listSavedSchedules } from "../../schedule/public";
 import { logger } from "../../../shared/infrastructure/logger";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 2. Sync courses from user_schedules
-router.post("/planner/grades/sync", requireAuthJson, async (req, res) => {
+router.post("/planner/grades/sync", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
   try {
@@ -36,7 +36,7 @@ router.post("/planner/grades/sync", requireAuthJson, async (req, res) => {
     return res.json({ success: true });
   } catch (error) {
     logger.error({ error }, "Failed to sync grades");
-    return res.status(500).json({ error: "Internal Server Error" });
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 });
 
