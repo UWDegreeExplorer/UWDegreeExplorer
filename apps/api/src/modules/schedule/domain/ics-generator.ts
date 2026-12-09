@@ -36,7 +36,15 @@ export function generateICS(courses: ParsedCourse[]): string {
   ];
 
   for (const course of courses) {
-    if (course.isOnline && !course.startTime) continue;
+    if (
+      !course.startTime ||
+      course.startTime === "TBA" ||
+      !course.endTime ||
+      course.endTime === "TBA" ||
+      course.days.length === 0
+    ) {
+      continue;
+    }
 
     const startDate = parseISO(course.startDate);
     const endDate = parseISO(course.endDate);

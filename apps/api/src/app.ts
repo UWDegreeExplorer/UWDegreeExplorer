@@ -8,7 +8,7 @@ import { errorHandler } from "./shared/http/error-handler";
 import { requestLogger } from "./shared/http/request-logger";
 
 const app: Express = express();
-app.set("trust proxy", true);
+app.set("trust proxy", 1);
 
 app.use(requestLogger);
 app.use(corsMiddleware);
