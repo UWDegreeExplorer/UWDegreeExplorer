@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, conversationParticipantsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
-import { checkParticipation } from "../domain/participation";
+import { checkParticipation } from "../application/participation";
 
 const router: IRouter = Router();
 

@@ -6,6 +6,7 @@
  * 2. `shared/` never imports a module.
  * 3. A vertical slice never imports another slice (files starting with `_`
  *    are shared helpers for the slices next to them).
+ * 4. `domain/` stays pure: no database, ORM, HTTP, or infrastructure imports.
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -22,10 +23,16 @@ function tsFiles(dir: string): string[] {
   });
 }
 
-function relativeImports(file: string): string[] {
+function allImportSpecifiers(file: string): string[] {
   const src = fs.readFileSync(file, "utf8");
-  const specs = [...src.matchAll(/(?:import|export)[^"']*?from\s+["'](\.[^"']+)["']|import\s+["'](\.[^"']+)["']/g)];
-  return specs.map((m) => path.resolve(path.dirname(file), m[1] ?? m[2]!));
+  const specs = [...src.matchAll(/(?:import|export)[^"']*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']/g)];
+  return specs.map((m) => m[1] ?? m[2]!);
+}
+
+function relativeImports(file: string): string[] {
+  return allImportSpecifiers(file)
+    .filter((s) => s.startsWith("."))
+    .map((s) => path.resolve(path.dirname(file), s));
 }
 
 const moduleOf = (p: string) => (p.startsWith(MODULES + path.sep) ? p.slice(MODULES.length + 1).split(path.sep)[0]! : null);
@@ -65,6 +72,25 @@ describe("module boundaries", () => {
           .filter((t) => isSlice(t) && t.split(path.sep).includes("features"))
           .map((t) => `${rel(file)} -> ${rel(t)}`),
       );
+    expect(violations).toEqual([]);
+  });
+
+  it("domain/ does not depend on database, HTTP, or infrastructure", () => {
+    const isDomain = (p: string) => p.startsWith(MODULES + path.sep) && p.split(path.sep).includes("domain");
+    const forbiddenPackages = [/^@workspace\/db(?:\/|$)/, /^drizzle-orm(?:\/|$)/, /^express(?:\/|$)/];
+    const forbiddenSegments = new Set(["infrastructure", "application", "features", "http", "events"]);
+    const violations = files.filter(isDomain).flatMap((file) => {
+      const pkgViolations = allImportSpecifiers(file)
+        .filter((spec) => forbiddenPackages.some((re) => re.test(spec)))
+        .map((spec) => `${rel(file)} -> ${spec}`);
+      const relViolations = relativeImports(file)
+        .filter((target) => {
+          const parts = path.relative(SRC, target).split(path.sep);
+          return parts.some((seg) => forbiddenSegments.has(seg));
+        })
+        .map((target) => `${rel(file)} -> ${rel(target)}`);
+      return [...pkgViolations, ...relViolations];
+    });
     expect(violations).toEqual([]);
   });
 });

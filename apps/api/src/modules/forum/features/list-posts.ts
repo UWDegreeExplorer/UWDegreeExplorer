@@ -3,7 +3,7 @@ import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable }
 import { eq, desc, sql, and } from "drizzle-orm";
 import { ListPostsQueryParams } from "@workspace/api-zod";
 import { listedAuthorName } from "../domain/author-display";
-import { visiblePosts } from "../domain/content-visibility";
+import { visiblePosts } from "../infrastructure/visibility-filters";
 
 const router: IRouter = Router();
 

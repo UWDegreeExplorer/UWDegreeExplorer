@@ -18,12 +18,17 @@ import { identityModule } from "./identity";
 import { forumModule } from "./forum";
 import { messagingModule } from "./messaging";
 import { notificationsModule } from "./notifications";
+import { registerNotificationSubscriptions } from "./notifications/subscriptions";
 import { moderationModule } from "./moderation";
+import { registerModerationSubscriptions } from "./moderation/subscriptions";
 import { degreeModule } from "./degree";
 import { catalogModule } from "./catalog";
 import { scheduleModule } from "./schedule";
 import { workloadModule } from "./workload";
 import { gradesModule } from "./grades";
+
+registerModerationSubscriptions();
+registerNotificationSubscriptions();
 
 const api: IRouter = Router();
 

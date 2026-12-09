@@ -9,7 +9,13 @@ import { publish, type DbExecutor } from "../../../shared/events/event-bus";
  * their own references (notifications, reports) before the rows go away.
  */
 export async function removePost(executor: DbExecutor, postId: number): Promise<void> {
-  await publish("forum.post-deleting", { postId }, { db: executor });
+  const comments = await executor
+    .select({ id: commentsTable.id })
+    .from(commentsTable)
+    .where(eq(commentsTable.postId, postId));
+  const commentIds = comments.map((c) => c.id);
+
+  await publish("forum.post-deleting", { postId, commentIds }, { db: executor });
 
   // Comment likes must go before the comments themselves.
   await executor.delete(likesTable).where(

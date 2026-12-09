@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { verifyCode } from "../domain/verification-codes";
+import { verifyCode } from "../application/verification-codes";
 import { emailVerificationsTable } from "@workspace/db";
 
 const router: IRouter = Router();

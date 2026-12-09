@@ -3,7 +3,7 @@ import { db, conversationsTable, conversationParticipantsTable, messagesTable, u
 import { publish } from "../../../shared/events/event-bus";
 import { eq, and, ne, or } from "drizzle-orm";
 import { z } from "zod";
-import { checkParticipation } from "../domain/participation";
+import { checkParticipation } from "../application/participation";
 
 const router: IRouter = Router();
 

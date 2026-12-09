@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable } from "@workspace/db";
-import { removePost } from "../domain/post-removal";
+import { removePost } from "../application/post-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
 import { isAdministrator } from "../../identity/public";

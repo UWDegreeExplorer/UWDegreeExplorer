@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, commentsTable } from "@workspace/db";
-import { hideCommentThread } from "../domain/comment-removal";
+import { hideCommentThread } from "../application/comment-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
 import { isAdministrator } from "../../identity/public";

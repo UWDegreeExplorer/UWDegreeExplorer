@@ -6,7 +6,13 @@ import { notificationsTable } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
 import { subscribe } from "../../shared/events/event-bus";
 
-subscribe("forum.comment-created", async (e, { db }) => {
+let registered = false;
+
+export function registerNotificationSubscriptions(): void {
+  if (registered) return;
+  registered = true;
+
+  subscribe("forum.comment-created", async (e, { db }) => {
   // Never notify the commenter, and never notify the same person twice.
   const notified = new Set<number>([e.commenterId]);
 
@@ -75,13 +81,14 @@ subscribe("messaging.connect-request-declined", async (e, { db }) => {
   await markConnectRequestRead(db, e.declinerId, e.connectRequestId);
 });
 
-subscribe("messaging.message-sent", async (e, { db }) => {
-  await db.insert(notificationsTable).values({
-    userId: e.recipientId,
-    actorId: e.senderId,
-    type: "dm_message",
-    conversationId: e.conversationId,
-    actorName: "Someone",
-    metadata: { excerpt: e.body.slice(0, 50) },
+  subscribe("messaging.message-sent", async (e, { db }) => {
+    await db.insert(notificationsTable).values({
+      userId: e.recipientId,
+      actorId: e.senderId,
+      type: "dm_message",
+      conversationId: e.conversationId,
+      actorName: "Someone",
+      metadata: { excerpt: e.body.slice(0, 50) },
+    });
   });
-});
+}

@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, postsTable } from "@workspace/db";
 import { CreatePostBody } from "@workspace/api-zod";
+import { findAccount } from "../../identity/public";
 import { isValidSection } from "../domain/sections";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 
@@ -25,15 +25,8 @@ router.post("/posts", async (req, res) => {
     return;
   }
 
-  let realName: string | null = null;
-  if (userId) {
-    const [u] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-      .limit(1);
-    realName = u?.displayName ?? null;
-  }
+  const account = await findAccount(userId);
+  const realName = account?.displayName ?? null;
 
   const authorNameSnapshot = toAuthorNameSnapshot(anonymous, realName);
   const effectiveAnonymous = !!anonymous;

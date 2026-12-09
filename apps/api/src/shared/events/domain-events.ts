@@ -19,7 +19,7 @@ export interface DomainEvents {
     actorName: string;
   };
   /** A post is about to be removed; subscribers must drop references to it. */
-  "forum.post-deleting": { postId: number };
+  "forum.post-deleting": { postId: number; commentIds: number[] };
 
   "messaging.connect-request-sent": {
     connectRequestId: string;

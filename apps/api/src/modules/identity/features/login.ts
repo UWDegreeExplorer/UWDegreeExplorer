@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
 import { LoginUserBody } from "@workspace/api-zod";
-import { verifyRecaptcha } from "../domain/recaptcha";
+import { verifyRecaptcha } from "../infrastructure/recaptcha";
 
 const router: IRouter = Router();
 

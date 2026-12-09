@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable } from "@workspace/db";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { listedAuthorName } from "../domain/author-display";
-import { visiblePosts } from "../domain/content-visibility";
+import { visiblePosts } from "../infrastructure/visibility-filters";
 
 const router: IRouter = Router();
 

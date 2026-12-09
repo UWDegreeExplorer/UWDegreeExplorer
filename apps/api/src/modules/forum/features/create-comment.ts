@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, commentsTable, usersTable } from "@workspace/db";
+import { db, postsTable, commentsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { CreateCommentBody } from "@workspace/api-zod";
+import { findAccount } from "../../identity/public";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 
 const router: IRouter = Router();
@@ -22,15 +23,8 @@ router.post("/posts/:id/comments", async (req, res) => {
   }
   const { body, anonymous, parentId } = parsed.data;
 
-  let realName: string | null = null;
-  if (userId) {
-    const [u] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-      .limit(1);
-    realName = u?.displayName ?? null;
-  }
+  const account = await findAccount(userId);
+  const realName = account?.displayName ?? null;
 
   const authorNameSnapshot = toAuthorNameSnapshot(anonymous, realName);
   const effectiveAnonymous = !!anonymous;
