@@ -1,0 +1,843 @@
+openapi: 3.1.0
+info:
+  title: Admin Api
+  version: 0.1.0
+  description: UWDegree Explorer admin console API. All routes require an
+    administrator session (sign in through POST /api/auth/login).
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: stats
+  - name: users
+  - name: posts
+  - name: comments
+  - name: activity
+paths:
+  /admin/stats/overview:
+    get:
+      operationId: getStatsOverview
+      tags:
+        - stats
+      summary: Dashboard summary numbers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsOverview"
+  /admin/stats/sections:
+    get:
+      operationId: getSectionStats
+      tags:
+        - stats
+      summary: Posts and comments grouped by section
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SectionStat"
+  /admin/stats/daily:
+    get:
+      operationId: getDailyStats
+      tags:
+        - stats
+      summary: Daily counts for last 14 days
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStat"
+  /admin/activity:
+    get:
+      operationId: listActivity
+      tags:
+        - activity
+      summary: Recent activity feed
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags:
+        - users
+      summary: List users
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - all
+              - active
+              - blocked
+            default: all
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum:
+              - all
+              - admin
+              - moderator
+              - member
+            default: all
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+  /admin/users/{id}:
+    get:
+      operationId: getUser
+      tags:
+        - users
+      summary: Get user details with their posts and comments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+        "404":
+          description: Not found
+  /admin/users/{id}/block:
+    post:
+      operationId: blockUser
+      tags:
+        - users
+      summary: Block a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: reason
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /admin/users/{id}/unblock:
+    post:
+      operationId: unblockUser
+      tags:
+        - users
+      summary: Unblock a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /admin/posts:
+    get:
+      operationId: listPosts
+      tags:
+        - posts
+      summary: List posts
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: section
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - all
+              - visible
+              - hidden
+              - flagged
+            default: all
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum:
+              - newest
+              - oldest
+              - most_commented
+              - most_liked
+              - most_reported
+            default: newest
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostList"
+  /admin/posts/{id}:
+    get:
+      operationId: getPost
+      tags:
+        - posts
+      summary: Get post with comments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostDetail"
+        "404":
+          description: Not found
+    delete:
+      operationId: deletePost
+      tags:
+        - posts
+      summary: Delete a post
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /admin/posts/{id}/hide:
+    post:
+      operationId: hidePost
+      tags:
+        - posts
+      summary: Hide a post (soft moderation)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+  /admin/posts/{id}/restore:
+    post:
+      operationId: restorePost
+      tags:
+        - posts
+      summary: Restore a hidden post
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+  /admin/comments:
+    get:
+      operationId: listComments
+      tags:
+        - comments
+      summary: List comments
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: postId
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - all
+              - visible
+              - hidden
+              - flagged
+            default: all
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentList"
+  /admin/comments/{id}:
+    delete:
+      operationId: deleteComment
+      tags:
+        - comments
+      summary: Delete a comment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /admin/sections:
+    get:
+      operationId: listSections
+      tags:
+        - stats
+      summary: List forum sections
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Section"
+  /admin/reports:
+    get:
+      operationId: listReports
+      tags:
+        - reports
+      summary: List content reports, newest first
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+  /admin/reports/{id}/dismiss:
+    post:
+      operationId: dismissReport
+      tags:
+        - reports
+      summary: Dismiss a report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    StatsOverview:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        blockedUsers:
+          type: integer
+        newUsersToday:
+          type: integer
+        totalPosts:
+          type: integer
+        postsToday:
+          type: integer
+        hiddenPosts:
+          type: integer
+        flaggedPosts:
+          type: integer
+        totalComments:
+          type: integer
+        commentsToday:
+          type: integer
+        flaggedComments:
+          type: integer
+        openReports:
+          type: integer
+      required:
+        - totalUsers
+        - activeUsers
+        - blockedUsers
+        - newUsersToday
+        - totalPosts
+        - postsToday
+        - hiddenPosts
+        - flaggedPosts
+        - totalComments
+        - commentsToday
+        - flaggedComments
+        - openReports
+    SectionStat:
+      type: object
+      properties:
+        section:
+          type: string
+        label:
+          type: string
+        postCount:
+          type: integer
+        commentCount:
+          type: integer
+        activeToday:
+          type: integer
+      required:
+        - section
+        - label
+        - postCount
+        - commentCount
+        - activeToday
+    DailyStat:
+      type: object
+      properties:
+        date:
+          type: string
+        posts:
+          type: integer
+        comments:
+          type: integer
+        signups:
+          type: integer
+      required:
+        - date
+        - posts
+        - comments
+        - signups
+    Section:
+      type: object
+      properties:
+        slug:
+          type: string
+        label:
+          type: string
+        postCount:
+          type: integer
+      required:
+        - slug
+        - label
+        - postCount
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum:
+            - post_created
+            - comment_created
+            - user_signup
+            - post_flagged
+            - comment_flagged
+            - user_blocked
+        actorName:
+          type: string
+        actorAvatar:
+          type: string
+          nullable: true
+        message:
+          type: string
+        section:
+          type: string
+          nullable: true
+        targetId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - actorName
+        - message
+        - createdAt
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        handle:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+            - admin
+            - moderator
+            - member
+        status:
+          type: string
+          enum:
+            - active
+            - blocked
+        joinedAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+        postCount:
+          type: integer
+        commentCount:
+          type: integer
+        flagCount:
+          type: integer
+        blockedReason:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - handle
+        - email
+        - role
+        - status
+        - joinedAt
+        - postCount
+        - commentCount
+        - flagCount
+    UserList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    UserDetail:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        recentPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        recentComments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required:
+        - user
+        - recentPosts
+        - recentComments
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        section:
+          type: string
+        sectionLabel:
+          type: string
+        author:
+          $ref: "#/components/schemas/AuthorSummary"
+        anonymous:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - visible
+            - hidden
+            - flagged
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        bookmarkCount:
+          type: integer
+        flagCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - content
+        - section
+        - sectionLabel
+        - author
+        - anonymous
+        - status
+        - likeCount
+        - commentCount
+        - bookmarkCount
+        - flagCount
+        - createdAt
+    PostList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    PostDetail:
+      type: object
+      properties:
+        post:
+          $ref: "#/components/schemas/Post"
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required:
+        - post
+        - comments
+    AuthorSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        handle:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - active
+            - blocked
+      required:
+        - id
+        - name
+        - handle
+        - status
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+        postId:
+          type: integer
+        postTitle:
+          type: string
+        section:
+          type: string
+        content:
+          type: string
+        author:
+          $ref: "#/components/schemas/AuthorSummary"
+        anonymous:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - visible
+            - hidden
+            - flagged
+        flagCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - postId
+        - postTitle
+        - section
+        - content
+        - author
+        - anonymous
+        - status
+        - flagCount
+        - createdAt
+    CommentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    Report:
+      type: object
+      required:
+        - id
+        - targetType
+        - targetId
+        - reason
+        - status
+        - createdAt
+        - reporter
+      properties:
+        id:
+          type: integer
+        targetType:
+          type: string
+          enum:
+            - post
+            - comment
+        targetId:
+          type: integer
+        reason:
+          type: string
+        details:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - pending
+            - resolved
+            - dismissed
+        createdAt:
+          type: string
+          format: date-time
+        reporter:
+          type: object
+          properties:
+            username:
+              type: string
+            displayName:
+              type: string
+        post:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              nullable: true
+            title:
+              type: string
+              nullable: true
+        comment:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              nullable: true
+            body:
+              type: string
+              nullable: true
