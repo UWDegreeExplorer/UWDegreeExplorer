@@ -3,6 +3,7 @@ import { ChangePasswordBody } from "@workspace/api-zod";
 import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { findAccount } from "../application/accounts";
 import { requireAuth, currentUserId } from "../../access/public";
 import { establishSession } from "../../../shared/http/session";
 import { endAllSessions } from "../application/accounts";
@@ -15,7 +16,7 @@ router.post("/auth/change-password", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
   const input = parseBody(ChangePasswordBody, req, "Invalid");
 
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const user = await findAccount(userId);
   if (!user || !(await bcrypt.compare(input.currentPassword, user.passwordHash))) throw badRequest("Incorrect password");
 
   const newHash = await bcrypt.hash(input.newPassword, 10);

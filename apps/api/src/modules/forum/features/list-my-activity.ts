@@ -11,53 +11,54 @@ const router: IRouter = Router();
 router.get("/posts/activity", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const userPosts = await db
-    .select({
-      id: postsTable.id,
-      postId: postsTable.id,
-      section: postsTable.section,
-      title: postsTable.title,
-      content: postsTable.body,
-      isAnonymous: postsTable.isAnonymous,
-      authorName: postsTable.authorNameSnapshot,
-      createdAt: postsTable.createdAt,
-      type: sql<string>`'post'`,
-      ...postEngagementCounts(),
-      isBookmarked: postIsBookmarkedBy(userId),
-      isLiked: postIsLikedBy(userId),
-    })
-    .from(postsTable)
-    .where(and(eq(postsTable.authorId, userId), visiblePosts()));
+  const [userPosts, userComments] = await Promise.all([
+    db
+      .select({
+        id: postsTable.id,
+        postId: postsTable.id,
+        section: postsTable.section,
+        title: postsTable.title,
+        content: postsTable.body,
+        isAnonymous: postsTable.isAnonymous,
+        authorName: postsTable.authorNameSnapshot,
+        createdAt: postsTable.createdAt,
+        type: sql<string>`'post'`,
+        ...postEngagementCounts(),
+        isBookmarked: postIsBookmarkedBy(userId),
+        isLiked: postIsLikedBy(userId),
+      })
+      .from(postsTable)
+      .where(and(eq(postsTable.authorId, userId), visiblePosts())),
+    db
+      .select({
+        id: commentsTable.id,
+        postId: commentsTable.postId,
+        section: postsTable.section,
+        title: postsTable.title,
+        content: commentsTable.body,
+        isAnonymous: commentsTable.isAnonymous,
+        authorName: commentsTable.authorNameSnapshot,
+        createdAt: commentsTable.createdAt,
+        type: sql<string>`'comment'`,
+        ...postEngagementCounts(),
+        isBookmarked: postIsBookmarkedBy(userId),
+        isLiked: postIsLikedBy(userId),
+      })
+      .from(commentsTable)
+      .leftJoin(postsTable, eq(commentsTable.postId, postsTable.id))
+      .where(and(eq(commentsTable.authorId, userId), visibleComments())),
+  ]);
 
-  const userComments = await db
-    .select({
-      id: commentsTable.id,
-      postId: commentsTable.postId,
-      section: postsTable.section,
-      title: postsTable.title,
-      content: commentsTable.body,
-      isAnonymous: commentsTable.isAnonymous,
-      authorName: commentsTable.authorNameSnapshot,
-      createdAt: commentsTable.createdAt,
-      type: sql<string>`'comment'`,
-      ...postEngagementCounts(),
-      isBookmarked: postIsBookmarkedBy(userId),
-      isLiked: postIsLikedBy(userId),
-    })
-    .from(commentsTable)
-    .leftJoin(postsTable, eq(commentsTable.postId, postsTable.id))
-    .where(and(eq(commentsTable.authorId, userId), visibleComments()));
+  const combined = [...userPosts, ...userComments].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
-  const combined = [...userPosts, ...userComments].sort(
-    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  res.json(
+    combined.map((item) => ({
+      ...item,
+      isBookmarked: Boolean(item.isBookmarked),
+      isLiked: Boolean(item.isLiked),
+      createdAt: item.createdAt.toISOString(),
+    })),
   );
-
-  res.json(combined.map(item => ({
-    ...item,
-    isBookmarked: Boolean(item.isBookmarked),
-    isLiked: Boolean(item.isLiked),
-    createdAt: item.createdAt.toISOString()
-  })));
 });
 
 export default router;
