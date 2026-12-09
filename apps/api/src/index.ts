@@ -17,10 +17,11 @@ for (const envPath of envPaths) {
 
 import app from "./app";
 import { logger } from "./shared/infrastructure/logger";
+import { pool } from "@workspace/db";
 
 const port = Number(process.env["PORT"]) || 5001;
 
-app.listen(port, (err) => {
+const server = app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
@@ -29,4 +30,17 @@ app.listen(port, (err) => {
   logger.info({ port }, "Server listening");
 });
 
-// Deployment trigger: Force Railway redeploy to sync API routes
+// systemd / pm2 / docker stop with SIGTERM: finish in-flight requests, close
+// the database pool, then exit. Give up after 10 seconds.
+let shuttingDown = false;
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, "Shutting down");
+  setTimeout(() => process.exit(1), 10_000).unref();
+  server.close(() => {
+    pool.end().finally(() => process.exit(0));
+  });
+}
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
