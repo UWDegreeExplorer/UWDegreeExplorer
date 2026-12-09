@@ -4,74 +4,78 @@ import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { GoogleLoginBody } from "@workspace/api-zod";
 import { establishSession } from "../../../shared/http/session";
-import { toPublicUser } from "../domain/public-user";
 import { parseBody } from "../../../shared/http/request";
 import { HttpError, badRequest, forbidden } from "../../../shared/http/errors";
+import { toPublicUser } from "../domain/public-user";
+import { InvalidGoogleCredential, verifyGoogleIdToken, type GoogleProfile } from "../infrastructure/google-id-token";
+
+declare module "express-session" {
+  interface SessionData {
+    /** A verified Google profile waiting for the user to choose a password. */
+    pendingGoogleSignup?: GoogleProfile;
+  }
+}
 
 const router: IRouter = Router();
 
-router.post("/auth/google", async (req, res) => {
-  const input = parseBody(GoogleLoginBody, req, "Invalid Google data");
-    const { accessToken, password } = input;
-
-    try {
-      const userRes = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`);
-      const googleUser = await userRes.json() as any;
-      const { name, picture, email, email_verified } = googleUser;
-
-      if (!email_verified) throw new HttpError(401, "Email not verified");
-
-      let [user] = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-
-      if (!user) {
-        // High Security (P1): Enforce 2-step flow using server-side session state
-        if (!password) {
-          // Step 1: Identity verified via Google, set the lock in session
-          (req.session as any).pendingGoogleEmail = email;
-          res.status(200).json({ 
-            needsPassword: true, 
-            email, 
-            suggestedName: name 
-          });
-          return;
-        }
-
-        // Step 2: Password submission - verify the session lock exists and matches
-        if ((req.session as any).pendingGoogleEmail !== email) throw forbidden("Registration session expired or invalid. Please try Google login again.");
-
-        // High Security: Enforce minimum password length in backend (6 chars)
-        if (password.length < 6) throw badRequest("Password must be at least 6 characters");
-
-        // Create new user with the user-provided password
-        const baseUsername = email.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g, "");
-        const passwordHash = await bcrypt.hash(password, 10);
-        [user] = await db.insert(usersTable).values({
-          username: `${baseUsername}${Math.random().toString(36).slice(-4)}`,
-          displayName: name || baseUsername,
-          email,
-          passwordHash,
-          avatarUrl: picture || null,
-        }).returning();
-
-        // High Security: Clear the session lock after successful creation
-        delete (req.session as any).pendingGoogleEmail;
-      }
-
-    if (!user) {
-      res.status(500).json({ message: "Auth failed" });
-      return;
-    }
-
-    if (user.status === "blocked") {
-      res.status(403).json({ message: "Your account has been blocked. Reason: " + (user.blockedReason || "No reason provided") });
-      return;
-    }
-
-    await establishSession(req, user.id);
-    res.json(toPublicUser(user, { avatarUrl: picture || user.avatarUrl || null }));
+async function verifiedProfile(credential: string): Promise<GoogleProfile> {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) throw new HttpError(503, "Google sign-in is not configured");
+  try {
+    return await verifyGoogleIdToken(credential, clientId);
   } catch (error) {
-    res.status(401).json({ message: "Google auth failed" });
+    if (error instanceof InvalidGoogleCredential) throw new HttpError(401, error.message);
+    throw error;
   }
+}
+
+/**
+ * Step 1 sends the Google ID token: an existing account signs in, a new one
+ * gets `needsPassword` and the verified profile is kept in the session.
+ * Step 2 sends only the password, and the account is created from that
+ * profile.
+ */
+router.post("/auth/google", async (req, res) => {
+  const { credential, password } = parseBody(GoogleLoginBody, req, "Invalid Google data");
+
+  let profile: GoogleProfile;
+  if (credential) {
+    profile = await verifiedProfile(credential);
+  } else {
+    if (!password) throw badRequest("Google credential is required");
+    const pending = req.session.pendingGoogleSignup;
+    if (!pending) throw forbidden("Registration session expired or invalid. Please try Google login again.");
+    profile = pending;
+  }
+
+  let [user] = await db.select().from(usersTable).where(eq(usersTable.email, profile.email)).limit(1);
+
+  if (!user) {
+    if (!password) {
+      req.session.pendingGoogleSignup = profile;
+      res.json({ needsPassword: true, email: profile.email, suggestedName: profile.name });
+      return;
+    }
+    const baseUsername = profile.email.split("@")[0].replace(/[^a-z0-9]/g, "");
+    [user] = await db
+      .insert(usersTable)
+      .values({
+        username: `${baseUsername}${Math.random().toString(36).slice(-4)}`,
+        displayName: profile.name || baseUsername,
+        email: profile.email,
+        passwordHash: await bcrypt.hash(password, 10),
+        avatarUrl: profile.picture,
+      })
+      .returning();
+  }
+
+  if (user.status === "blocked") {
+    throw forbidden("Your account has been blocked. Reason: " + (user.blockedReason || "No reason provided"));
+  }
+
+  // Regenerating the session also drops pendingGoogleSignup.
+  await establishSession(req, user.id);
+  res.json(toPublicUser(user, { avatarUrl: profile.picture || user.avatarUrl || null }));
 });
 
 export default router;

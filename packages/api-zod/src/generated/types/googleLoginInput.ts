@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * Send `credential` (the Google ID token) to sign in. When the account does not exist yet the response asks for a password; send `password` alone in a second request to create the account.
+ */
 export interface GoogleLoginInput {
-  accessToken: string;
+  /** @minLength 1 */
+  credential?: string;
   /** @minLength 6 */
   password?: string;
-  recaptchaToken?: string;
 }

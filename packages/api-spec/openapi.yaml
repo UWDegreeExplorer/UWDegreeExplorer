@@ -1944,16 +1944,17 @@ components:
           type: string
     GoogleLoginInput:
       type: object
+      description: >-
+        Send `credential` (the Google ID token) to sign in. When the account
+        does not exist yet the response asks for a password; send `password`
+        alone in a second request to create the account.
       properties:
-        accessToken:
+        credential:
           type: string
+          minLength: 1
         password:
           type: string
           minLength: 6
-        recaptchaToken:
-          type: string
-      required:
-        - accessToken
     User:
       type: object
       properties:

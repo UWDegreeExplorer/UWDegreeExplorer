@@ -127,15 +127,15 @@ export const DeleteAccountResponse = zod.object({
 /**
  * @summary Log in or register with Google access token
  */
+
 export const googleLoginBodyPasswordMin = 6;
 
 
 
 export const GoogleLoginBody = zod.object({
-  "accessToken": zod.string(),
-  "password": zod.string().min(googleLoginBodyPasswordMin).optional(),
-  "recaptchaToken": zod.string().optional()
-})
+  "credential": zod.string().min(1).optional(),
+  "password": zod.string().min(googleLoginBodyPasswordMin).optional()
+}).describe('Send `credential` (the Google ID token) to sign in. When the account does not exist yet the response asks for a password; send `password` alone in a second request to create the account.')
 
 export const GoogleLoginResponse = zod.union([zod.object({
   "id": zod.number(),

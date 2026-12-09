@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { useGoogleLogin as useGoogleOAuth } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,10 +31,22 @@ const setPasswordSchema = z
 function GoogleIcon() {
   return (
     <svg className="w-4 h-4" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
-      <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 12-4.53z" />
+      <path
+        fill="currentColor"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="currentColor"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="currentColor"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+      />
+      <path
+        fill="currentColor"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 12-4.53z"
+      />
     </svg>
   );
 }
@@ -44,7 +56,6 @@ export function GoogleSignIn({ failureTitle, className = "" }: { failureTitle: s
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const googleMutation = useBackendGoogleLogin();
-  const [tempToken, setTempToken] = useState<string | null>(null);
   const [askPassword, setAskPassword] = useState(false);
   const form = useForm<z.infer<typeof setPasswordSchema>>({
     resolver: zodResolver(setPasswordSchema),
@@ -57,73 +68,80 @@ export function GoogleSignIn({ failureTitle, className = "" }: { failureTitle: s
     setLocation("/");
   };
 
-  let startGoogleSignIn = () => {
-    toast({
-      variant: "destructive",
-      title: "Google Login Unavailable",
-      description: "Google OAuth is not configured on this server.",
-    });
-  };
-
-  // The OAuth provider is only mounted when a client id is configured, so the
-  // hook may only be called then; the condition is fixed for a given build.
-  try {
-    if (import.meta.env.VITE_GOOGLE_CLIENT_ID) {
-      startGoogleSignIn = useGoogleOAuth({
-        onSuccess: (tokenResponse) => {
-          // The first attempt sends no password, so a new account must set one.
-          googleMutation.mutate({ data: { accessToken: tokenResponse.access_token, password: undefined } as any }, {
-            onSuccess: (data: any) => {
-              if (data.needsPassword) {
-                setTempToken(tokenResponse.access_token);
-                setAskPassword(true);
-                return;
-              }
-              signedIn(data);
-            },
-            onError: (error: any) => {
-              toast({
-                variant: "destructive",
-                title: failureTitle,
-                description: error.message || "Backend authentication failed.",
-              });
-            },
+  // Google hands us an ID token (`credential`); the server checks that it
+  // was issued to this app before trusting the email in it.
+  const onCredential = (credential: string) => {
+    googleMutation.mutate(
+      { data: { credential } },
+      {
+        onSuccess: (data: any) => (data.needsPassword ? setAskPassword(true) : signedIn(data)),
+        onError: (error: any) => {
+          toast({
+            variant: "destructive",
+            title: failureTitle,
+            description: error.message || "Backend authentication failed.",
           });
         },
-        onError: () => {
-          toast({ variant: "destructive", title: "Login Failed", description: "Google login cancelled." });
-        },
-      });
-    }
-  } catch (e) {
-    console.error("Google OAuth hook failed:", e);
-  }
+      },
+    );
+  };
 
   const closeDialog = () => {
     setAskPassword(false);
-    setTempToken(null);
     form.reset();
   };
 
   const onSetPassword = (values: z.infer<typeof setPasswordSchema>) => {
-    if (!tempToken) return;
-    googleMutation.mutate({ data: { accessToken: tempToken, password: values.password } as any }, {
-      onSuccess: (data: any) => {
-        closeDialog();
-        signedIn(data);
+    // The server kept the verified Google profile from the first request.
+    googleMutation.mutate(
+      { data: { password: values.password } },
+      {
+        onSuccess: (data: any) => {
+          closeDialog();
+          signedIn(data);
+        },
+        onError: (error: any) => {
+          toast({ variant: "destructive", title: "Registration Failed", description: error.message });
+        },
       },
-      onError: (error: any) => {
-        toast({ variant: "destructive", title: "Registration Failed", description: error.message });
-      },
-    });
+    );
   };
 
   return (
     <>
-      <Button type="button" variant="outline" className={`w-full gap-2 ${className}`} onClick={() => startGoogleSignIn()}>
-        <GoogleIcon />
-        Continue with Google
-      </Button>
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
+        <div className={`flex w-full justify-center ${className}`}>
+          <GoogleLogin
+            text="continue_with"
+            theme="outline"
+            width="320"
+            onSuccess={({ credential }) =>
+              credential
+                ? onCredential(credential)
+                : toast({ variant: "destructive", title: failureTitle, description: "Google returned no credential." })
+            }
+            onError={() =>
+              toast({ variant: "destructive", title: "Login Failed", description: "Google login cancelled." })
+            }
+          />
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className={`w-full gap-2 ${className}`}
+          onClick={() =>
+            toast({
+              variant: "destructive",
+              title: "Google Login Unavailable",
+              description: "Google OAuth is not configured on this server.",
+            })
+          }
+        >
+          <GoogleIcon />
+          Continue with Google
+        </Button>
+      )}
 
       <Dialog open={askPassword} onOpenChange={(open) => (open ? setAskPassword(true) : closeDialog())}>
         <DialogContent className="sm:max-w-md">
