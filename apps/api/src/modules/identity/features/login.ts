@@ -6,7 +6,8 @@ import { LoginUserBody } from "@workspace/api-zod";
 import { establishSession } from "../../../shared/http/session";
 import { verifyRecaptcha } from "../infrastructure/recaptcha";
 import { toPublicUser } from "../domain/public-user";
-import { computeFailedLoginState, isAccountLocked } from "../domain/auth-policy";
+import { isAccountLocked } from "../domain/auth-policy";
+import { recordFailedLogin } from "../application/accounts";
 import { HttpError, badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
@@ -32,15 +33,8 @@ router.post("/auth/login", async (req, res) => {
 
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
-    const next = computeFailedLoginState(user.loginAttempts);
-    await db
-      .update(usersTable)
-      .set({ loginAttempts: next.loginAttempts, lockoutUntil: next.lockoutUntil })
-      .where(eq(usersTable.id, user.id));
-    res.status(401).json({
-      message: next.locked ? "Account locked for 15 minutes." : "Invalid credentials",
-    });
-    return;
+    const { locked } = await recordFailedLogin(user.id);
+    throw new HttpError(401, locked ? "Account locked for 15 minutes." : "Invalid credentials");
   }
 
   if (user.loginAttempts > 0 || user.lockoutUntil) {
