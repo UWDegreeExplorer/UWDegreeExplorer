@@ -7,5 +7,10 @@
  */
 
 export type SendMessageBody = {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @pattern \S
+     */
   body: string;
 };

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
+import { OpenConversationBody } from "@workspace/api-zod";
 import { db } from "@workspace/db";
-import { z } from "zod";
 import { findAccount } from "../../identity/public";
 import { findOrCreateDirectConversation } from "../application/conversations";
 import { currentUserId } from "../../access/public";
@@ -9,13 +9,9 @@ import { badRequest, forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
-const CreateConversationSchema = z.object({
-  targetUserId: z.number(),
-});
-
 router.post("/dm/conversations", async (req, res) => {
   const userId = currentUserId(req);
-  const input = parseBody(CreateConversationSchema, req, "Invalid target user ID");
+  const input = parseBody(OpenConversationBody, req, "Invalid target user ID");
 
   const { targetUserId } = input;
 

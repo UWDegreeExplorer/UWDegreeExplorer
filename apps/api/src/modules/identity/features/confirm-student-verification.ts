@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
+import { VerifyStudentCodeBody } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
 import { parseBody } from "../../../shared/http/request";
@@ -9,10 +9,6 @@ import { HttpError, badRequest } from "../../../shared/http/errors";
 import { isStudentEmailClaimed } from "../application/accounts";
 
 const router: IRouter = Router();
-
-const VerifyCodeBody = z.object({
-  code: z.string().length(6),
-});
 
 router.post("/auth/student-verification/verify-code", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
@@ -25,7 +21,7 @@ router.post("/auth/student-verification/verify-code", requireAuth, async (req, r
 
   if (!user || !user.studentEmail) throw badRequest("No pending verification found.");
 
-  const input = parseBody(VerifyCodeBody, req, "Invalid code format");
+  const input = parseBody(VerifyStudentCodeBody, req, "Invalid code format");
 
   // Re-check uniqueness right before confirming to prevent concurrent binding races.
   if (await isStudentEmailClaimed(user.studentEmail, userId)) throw new HttpError(409, "This student email is already bound to another account.");

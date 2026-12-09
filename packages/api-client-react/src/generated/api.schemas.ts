@@ -205,18 +205,26 @@ export interface IdUuid {
 }
 
 export interface ChangePasswordInput {
-  currentPassword: string;
+  currentPassword?: string;
   /** @minLength 6 */
   newPassword: string;
 }
 
 export interface EmailCodeInput {
   email: string;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   code: string;
 }
 
 export interface ResetPasswordInput {
   email: string;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   code: string;
   /** @minLength 6 */
   newPassword: string;
@@ -286,13 +294,20 @@ export interface Draft {
 }
 
 export interface DraftInput {
+  /** @minimum 1 */
   id?: number;
   title?: string;
   body?: string;
   section?: string;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   postId?: number | null;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   parentId?: number | null;
   isAnonymous?: boolean;
 }
@@ -432,7 +447,9 @@ export type AuditInputAssignments = {[key: string]: string[]};
 export type AuditInputOptions = { [key: string]: unknown };
 
 export interface AuditInput {
+  /** @minItems 1 */
   programSlugs: string[];
+  /** @minLength 1 */
   transcriptText: string;
   assignments?: AuditInputAssignments;
   options?: AuditInputOptions;
@@ -656,15 +673,32 @@ export interface GradeComponent {
 }
 
 export interface GradeComponentInput {
+  /** @minimum 1 */
   id?: number;
+  /** @minimum 1 */
   courseGradeId: number;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   parentId?: number | null;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   name: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
   weight: number;
-  /** @nullable */
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
   score?: number | null;
-  isLeaf: boolean;
+  isLeaf?: boolean;
 }
 
 export interface CourseGrade {
@@ -678,6 +712,246 @@ export interface CourseGrade {
   totalWeight?: number;
 }
 
+export interface AdminStatsOverview {
+  totalUsers: number;
+  activeUsers: number;
+  blockedUsers: number;
+  newUsersToday: number;
+  totalPosts: number;
+  postsToday: number;
+  hiddenPosts: number;
+  flaggedPosts: number;
+  totalComments: number;
+  commentsToday: number;
+  flaggedComments: number;
+  openReports: number;
+}
+
+export interface AdminSectionStat {
+  section: string;
+  label: string;
+  postCount: number;
+  commentCount: number;
+  activeToday: number;
+}
+
+export interface AdminDailyStat {
+  date: string;
+  posts: number;
+  comments: number;
+  signups: number;
+}
+
+export interface AdminSection {
+  slug: string;
+  label: string;
+  postCount: number;
+}
+
+export type AdminActivityEventType = typeof AdminActivityEventType[keyof typeof AdminActivityEventType];
+
+
+export const AdminActivityEventType = {
+  post_created: 'post_created',
+  comment_created: 'comment_created',
+  user_signup: 'user_signup',
+  post_flagged: 'post_flagged',
+  comment_flagged: 'comment_flagged',
+  user_blocked: 'user_blocked',
+} as const;
+
+export interface AdminActivityEvent {
+  id: number;
+  type: AdminActivityEventType;
+  actorName: string;
+  actorAvatar?: string | null;
+  message: string;
+  section?: string | null;
+  targetId?: number | null;
+  createdAt: string;
+}
+
+export type AdminUserRole = typeof AdminUserRole[keyof typeof AdminUserRole];
+
+
+export const AdminUserRole = {
+  admin: 'admin',
+  moderator: 'moderator',
+  member: 'member',
+} as const;
+
+export type AdminUserStatus = typeof AdminUserStatus[keyof typeof AdminUserStatus];
+
+
+export const AdminUserStatus = {
+  active: 'active',
+  blocked: 'blocked',
+} as const;
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  handle: string;
+  email: string;
+  avatarUrl?: string | null;
+  role: AdminUserRole;
+  status: AdminUserStatus;
+  joinedAt: string;
+  lastSeenAt?: string | null;
+  postCount: number;
+  commentCount: number;
+  flagCount: number;
+  blockedReason?: string | null;
+}
+
+export interface AdminUserList {
+  items: AdminUser[];
+  total: number;
+}
+
+export type AdminAuthorSummaryStatus = typeof AdminAuthorSummaryStatus[keyof typeof AdminAuthorSummaryStatus];
+
+
+export const AdminAuthorSummaryStatus = {
+  active: 'active',
+  blocked: 'blocked',
+} as const;
+
+export interface AdminAuthorSummary {
+  id: number;
+  name: string;
+  handle: string;
+  avatarUrl?: string | null;
+  status: AdminAuthorSummaryStatus;
+}
+
+export type AdminPostStatus = typeof AdminPostStatus[keyof typeof AdminPostStatus];
+
+
+export const AdminPostStatus = {
+  visible: 'visible',
+  hidden: 'hidden',
+  flagged: 'flagged',
+} as const;
+
+export interface AdminPost {
+  id: number;
+  title: string;
+  content: string;
+  section: string;
+  sectionLabel: string;
+  author: AdminAuthorSummary;
+  anonymous: boolean;
+  status: AdminPostStatus;
+  likeCount: number;
+  commentCount: number;
+  bookmarkCount: number;
+  flagCount: number;
+  createdAt: string;
+}
+
+export type AdminCommentStatus = typeof AdminCommentStatus[keyof typeof AdminCommentStatus];
+
+
+export const AdminCommentStatus = {
+  visible: 'visible',
+  hidden: 'hidden',
+  flagged: 'flagged',
+} as const;
+
+export interface AdminComment {
+  id: number;
+  postId: number;
+  postTitle: string;
+  section: string;
+  content: string;
+  author: AdminAuthorSummary;
+  anonymous: boolean;
+  status: AdminCommentStatus;
+  flagCount: number;
+  createdAt: string;
+}
+
+export interface AdminUserDetail {
+  user: AdminUser;
+  recentPosts: AdminPost[];
+  recentComments: AdminComment[];
+}
+
+export interface AdminPostList {
+  items: AdminPost[];
+  total: number;
+}
+
+export interface AdminPostDetail {
+  post: AdminPost;
+  comments: AdminComment[];
+}
+
+export interface AdminCommentList {
+  items: AdminComment[];
+  total: number;
+}
+
+export type AdminReportTargetType = typeof AdminReportTargetType[keyof typeof AdminReportTargetType];
+
+
+export const AdminReportTargetType = {
+  post: 'post',
+  comment: 'comment',
+} as const;
+
+export type AdminReportStatus = typeof AdminReportStatus[keyof typeof AdminReportStatus];
+
+
+export const AdminReportStatus = {
+  pending: 'pending',
+  resolved: 'resolved',
+  dismissed: 'dismissed',
+} as const;
+
+export type AdminReportReporter = {
+  username?: string;
+  displayName?: string;
+};
+
+export type AdminReportPost = {
+  id?: number | null;
+  title?: string | null;
+} | null;
+
+export type AdminReportComment = {
+  id?: number | null;
+  body?: string | null;
+} | null;
+
+export interface AdminReport {
+  id: number;
+  targetType: AdminReportTargetType;
+  targetId: number;
+  reason: string;
+  details?: string | null;
+  status: AdminReportStatus;
+  createdAt: string;
+  reporter: AdminReportReporter;
+  post?: AdminReportPost;
+  comment?: AdminReportComment;
+}
+
+export type AuditStateInputAssignments = {[key: string]: string[]};
+
+export type AuditStateInputOptions = { [key: string]: unknown };
+
+/**
+ * A degree audit draft; every field may be left out.
+ */
+export interface AuditStateInput {
+  programSlugs?: string[];
+  transcriptText?: string;
+  assignments?: AuditStateInputAssignments;
+  options?: AuditStateInputOptions;
+}
+
 export type GoogleLogin200 = User | {
   needsPassword: boolean;
   email: string;
@@ -689,6 +963,10 @@ export type SendVerificationCodeBody = {
 };
 
 export type VerifyStudentCodeBody = {
+  /**
+     * @minLength 6
+     * @maxLength 6
+     */
   code: string;
 };
 
@@ -716,6 +994,11 @@ limit?: number;
 };
 
 export type SendMessageBody = {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @pattern \S
+     */
   body: string;
 };
 
@@ -742,6 +1025,7 @@ category?: string;
 };
 
 export type ParseScheduleBody = {
+  /** @minLength 1 */
   text: string;
 };
 
@@ -755,7 +1039,11 @@ export type SaveSchedule200 = {
 };
 
 export type UpdateCourseGradeBody = {
-  targetGrade?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  targetGrade: number;
 };
 
 export type ParseTranscriptBody = {
@@ -765,4 +1053,111 @@ export type ParseTranscriptBody = {
 export type ParseTranscript200 = {
   transcriptText: string;
 };
+
+export type AdminListActivityParams = {
+limit?: number;
+};
+
+export type AdminListUsersParams = {
+search?: string;
+status?: AdminListUsersStatus;
+role?: AdminListUsersRole;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
+
+export type AdminListUsersStatus = typeof AdminListUsersStatus[keyof typeof AdminListUsersStatus];
+
+
+export const AdminListUsersStatus = {
+  all: 'all',
+  active: 'active',
+  blocked: 'blocked',
+} as const;
+
+export type AdminListUsersRole = typeof AdminListUsersRole[keyof typeof AdminListUsersRole];
+
+
+export const AdminListUsersRole = {
+  all: 'all',
+  admin: 'admin',
+  moderator: 'moderator',
+  member: 'member',
+} as const;
+
+export type AdminBlockUserParams = {
+reason?: string;
+};
+
+export type AdminListPostsParams = {
+search?: string;
+section?: string;
+status?: AdminListPostsStatus;
+sort?: AdminListPostsSort;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
+
+export type AdminListPostsStatus = typeof AdminListPostsStatus[keyof typeof AdminListPostsStatus];
+
+
+export const AdminListPostsStatus = {
+  all: 'all',
+  visible: 'visible',
+  hidden: 'hidden',
+  flagged: 'flagged',
+} as const;
+
+export type AdminListPostsSort = typeof AdminListPostsSort[keyof typeof AdminListPostsSort];
+
+
+export const AdminListPostsSort = {
+  newest: 'newest',
+  oldest: 'oldest',
+  most_commented: 'most_commented',
+  most_liked: 'most_liked',
+  most_reported: 'most_reported',
+} as const;
+
+export type AdminListCommentsParams = {
+search?: string;
+/**
+ * @minimum 1
+ */
+postId?: number;
+status?: AdminListCommentsStatus;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
+
+export type AdminListCommentsStatus = typeof AdminListCommentsStatus[keyof typeof AdminListCommentsStatus];
+
+
+export const AdminListCommentsStatus = {
+  all: 'all',
+  visible: 'visible',
+  hidden: 'hidden',
+  flagged: 'flagged',
+} as const;
 

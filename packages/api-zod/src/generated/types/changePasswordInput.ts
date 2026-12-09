@@ -7,7 +7,7 @@
  */
 
 export interface ChangePasswordInput {
-  currentPassword: string;
+  currentPassword?: string;
   /** @minLength 6 */
   newPassword: string;
 }

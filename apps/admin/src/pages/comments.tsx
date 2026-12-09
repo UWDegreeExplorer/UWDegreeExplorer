@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { useListComments, useDeleteComment, getListCommentsQueryKey, ListCommentsStatus } from "@workspace/admin-api-client";
+import {
+  useAdminListComments,
+  useAdminDeleteComment,
+  getAdminListCommentsQueryKey,
+  AdminListCommentsStatus,
+} from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { Search, MessageCircle, Flag, Ghost, Trash2 } from "lucide-react";
@@ -27,16 +32,16 @@ import {
 export default function Comments() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ListCommentsStatus>(ListCommentsStatus.all);
+  const [status, setStatus] = useState<AdminListCommentsStatus>(AdminListCommentsStatus.all);
   const [deleteCommentId, setDeleteCommentId] = useState<number | null>(null);
 
-  const { data, isLoading } = useListComments({
+  const { data, isLoading } = useAdminListComments({
     search: search || undefined,
-    status: status !== ListCommentsStatus.all ? status : undefined,
+    status: status !== AdminListCommentsStatus.all ? status : undefined,
     limit: 50
   });
 
-  const deleteMutation = useDeleteComment();
+  const deleteMutation = useAdminDeleteComment();
 
   const handleDelete = () => {
     if (!deleteCommentId) return;
@@ -44,7 +49,7 @@ export default function Comments() {
       { id: deleteCommentId.toString() },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListCommentsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListCommentsQueryKey() });
           setDeleteCommentId(null);
           toast.success("Comment deleted successfully");
         },
@@ -74,7 +79,7 @@ export default function Comments() {
           />
         </div>
         <div className="flex gap-3 w-full sm:w-auto">
-          <Select value={status} onValueChange={(val) => setStatus(val as ListCommentsStatus)}>
+          <Select value={status} onValueChange={(val) => setStatus(val as AdminListCommentsStatus)}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>

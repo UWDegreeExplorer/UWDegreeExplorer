@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
-import { 
-  useGetPost, 
-  getGetPostQueryKey,
-  useHidePost,
-  useRestorePost,
-  useDeletePost,
-  useDeleteComment,
-  getListPostsQueryKey,
-  getGetStatsOverviewQueryKey
-} from "@workspace/admin-api-client";
+import {
+  useAdminGetPost,
+  getAdminGetPostQueryKey,
+  useAdminHidePost,
+  useAdminRestorePost,
+  useAdminDeletePost,
+  useAdminDeleteComment,
+  getAdminListPostsQueryKey,
+  getAdminGetStatsOverviewQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { ArrowLeft, Flag, Ghost, MessageSquare, ThumbsUp, Trash2, EyeOff, Eye } from "lucide-react";
@@ -39,14 +39,14 @@ export default function PostDetail() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteCommentId, setDeleteCommentId] = useState<number | null>(null);
 
-  const { data, isLoading } = useGetPost(id!, {
-    query: { enabled: !!id, queryKey: getGetPostQueryKey(id!) }
+  const { data, isLoading } = useAdminGetPost(id!, {
+    query: { enabled: !!id, queryKey: getAdminGetPostQueryKey(id!) }
   });
 
-  const hideMutation = useHidePost();
-  const restoreMutation = useRestorePost();
-  const deleteMutation = useDeletePost();
-  const deleteCommentMutation = useDeleteComment();
+  const hideMutation = useAdminHidePost();
+  const restoreMutation = useAdminRestorePost();
+  const deleteMutation = useAdminDeletePost();
+  const deleteCommentMutation = useAdminDeleteComment();
 
   const handleHide = () => {
     if (!id) return;
@@ -54,11 +54,11 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: (updatedPost) => {
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) => 
             old ? { ...old, post: updatedPost } : old
           );
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post hidden successfully");
         },
         onError: () => toast.error("Failed to hide post")
@@ -72,11 +72,11 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: (updatedPost) => {
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) => 
             old ? { ...old, post: updatedPost } : old
           );
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post restored successfully");
         },
         onError: () => toast.error("Failed to restore post")
@@ -90,8 +90,8 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post deleted permanently");
           setLocation("/posts");
         },
@@ -107,7 +107,7 @@ export default function PostDetail() {
       {
         onSuccess: () => {
           // Remove comment from local cache
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => {
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) => {
             if (!old) return old;
             return {
               ...old,

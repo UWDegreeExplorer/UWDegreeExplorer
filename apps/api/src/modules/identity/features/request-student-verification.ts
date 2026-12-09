@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
+import { SendVerificationCodeBody } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
 import { isUWaterlooEmail, normalizeEmail } from "../domain/student-email";
@@ -11,14 +11,10 @@ import { HttpError } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
-const SendCodeBody = z.object({
-  email: z.string().email(),
-});
-
 router.post("/auth/student-verification/send-code", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const input = parseBody(SendCodeBody, req, "Invalid email");
+  const input = parseBody(SendVerificationCodeBody, req, "Invalid email");
 
   const email = normalizeEmail(input.email);
 

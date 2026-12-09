@@ -73,6 +73,6 @@
     "@types/react-google-recaptcha": "^2.1.9"
   },
   "dependencies": {
-    "@workspace/admin-api-client": "workspace:*"
+    "@workspace/api-client-react": "workspace:*"
   }
 }

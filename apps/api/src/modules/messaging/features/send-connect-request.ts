@@ -1,10 +1,10 @@
 import { Router, type IRouter } from "express";
+import { SendConnectRequestBody } from "@workspace/api-zod";
 import { db, connectRequestsTable } from "@workspace/db";
 import { findPostAuthorship, findCommentAuthorship } from "../../forum/public";
 import { findAccount } from "../../identity/public";
 import { publish } from "../../../shared/events/event-bus";
 import { eq, and, sql } from "drizzle-orm";
-import { z } from "zod";
 import { findDirectConversation } from "../application/conversations";
 import { currentUserId } from "../../access/public";
 import { parseBody } from "../../../shared/http/request";
@@ -13,14 +13,10 @@ import { badRequest, forbidden } from "../../../shared/http/errors";
 const router: IRouter = Router();
 
 // 2.1 POST /connect-requests - 发起连接请求 (匿名)
-const CreateConnectRequestSchema = z.object({
-  sourcePostId: z.number(),
-  sourceCommentId: z.number().optional(),
-});
 
 router.post("/dm/connect-requests", async (req, res) => {
   const userId = currentUserId(req);
-  const input = parseBody(CreateConnectRequestSchema, req, "Invalid request parameters");
+  const input = parseBody(SendConnectRequestBody, req, "Invalid request parameters");
 
   const { sourcePostId, sourceCommentId } = input;
 

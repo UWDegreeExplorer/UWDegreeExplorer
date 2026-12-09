@@ -13,9 +13,6 @@
       "path": "./packages/api-client-react"
     },
     {
-      "path": "./packages/admin-api-client"
-    },
-    {
       "path": "./packages/api-zod"
     },
     {

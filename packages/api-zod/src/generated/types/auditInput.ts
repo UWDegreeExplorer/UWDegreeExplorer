@@ -9,7 +9,9 @@ import type { AuditInputAssignments } from './auditInputAssignments';
 import type { AuditInputOptions } from './auditInputOptions';
 
 export interface AuditInput {
+  /** @minItems 1 */
   programSlugs: string[];
+  /** @minLength 1 */
   transcriptText: string;
   assignments?: AuditInputAssignments;
   options?: AuditInputOptions;

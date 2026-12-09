@@ -32,7 +32,7 @@
   },
   "references": [
     {
-      "path": "../../packages/admin-api-client"
+      "path": "../../packages/api-client-react"
     }
   ]
 }

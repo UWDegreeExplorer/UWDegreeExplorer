@@ -91,9 +91,9 @@ importers:
 
   apps/admin:
     dependencies:
-      '@workspace/admin-api-client':
+      '@workspace/api-client-react':
         specifier: workspace:*
-        version: link:../../packages/admin-api-client
+        version: link:../../packages/api-client-react
     devDependencies:
       '@hookform/resolvers':
         specifier: ^3.10.0
@@ -604,12 +604,6 @@ importers:
       orval:
         specifier: ^8.5.2
         version: 8.9.0(prettier@3.8.1)(typescript@5.9.3)
-
-  packages/admin-api-client:
-    dependencies:
-      '@tanstack/react-query':
-        specifier: 'catalog:'
-        version: 5.90.21(react@19.1.0)
 
   packages/api-client-react:
     dependencies:

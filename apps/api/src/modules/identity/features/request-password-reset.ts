@@ -1,17 +1,13 @@
 import { Router, type IRouter } from "express";
+import { RequestPasswordResetBody } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
 import { parseBody } from "../../../shared/http/request";
 import { notFound } from "../../../shared/http/errors";
 import { normalizeEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
-
-const RequestPasswordResetBody = z.object({
-  email: z.string().email(),
-});
 
 router.post("/auth/reset-password/send-code", async (req, res) => {
   const input = parseBody(RequestPasswordResetBody, req, "Invalid email");

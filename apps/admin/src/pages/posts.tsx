@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useListPosts, ListPostsStatus, ListPostsSort } from "@workspace/admin-api-client";
+import {
+  useAdminListPosts,
+  AdminListPostsStatus,
+  AdminListPostsSort,
+} from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { Search, FileText, MessageSquare, Flag, EyeOff, ThumbsUp, Ghost } from "lucide-react";
@@ -14,13 +18,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 export default function Posts() {
   const [search, setSearch] = useState("");
   const [section, setSection] = useState("all");
-  const [status, setStatus] = useState<ListPostsStatus>(ListPostsStatus.all);
-  const [sort, setSort] = useState<ListPostsSort>(ListPostsSort.newest);
+  const [status, setStatus] = useState<AdminListPostsStatus>(AdminListPostsStatus.all);
+  const [sort, setSort] = useState<AdminListPostsSort>(AdminListPostsSort.newest);
 
-  const { data, isLoading } = useListPosts({
+  const { data, isLoading } = useAdminListPosts({
     search: search || undefined,
     section: section !== "all" ? section : undefined,
-    status: status !== ListPostsStatus.all ? status : undefined,
+    status: status !== AdminListPostsStatus.all ? status : undefined,
     sort,
     limit: 50
   });
@@ -56,7 +60,7 @@ export default function Posts() {
             </SelectContent>
           </Select>
           
-          <Select value={status} onValueChange={(val) => setStatus(val as ListPostsStatus)}>
+          <Select value={status} onValueChange={(val) => setStatus(val as AdminListPostsStatus)}>
             <SelectTrigger className="w-[120px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
@@ -68,7 +72,7 @@ export default function Posts() {
             </SelectContent>
           </Select>
           
-          <Select value={sort} onValueChange={(val) => setSort(val as ListPostsSort)}>
+          <Select value={sort} onValueChange={(val) => setSort(val as AdminListPostsSort)}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>

@@ -1,20 +1,12 @@
 /** GET /admin/users — searchable, paged user list. */
 import { Router, type IRouter } from "express";
-import { z } from "zod";
+import { AdminListUsersQueryParams } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { serializeUsers } from "../../infrastructure/read-models/user-view";
 import { parseQuery } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
-
-const ListQuery = z.object({
-  search: z.string().optional(),
-  status: z.enum(["all", "active", "blocked"]).optional(),
-  role: z.enum(["all", "admin", "moderator", "member"]).optional(),
-  limit: z.coerce.number().int().min(1).max(200).optional(),
-  offset: z.coerce.number().int().min(0).optional(),
-});
 
 interface UserQuery {
   search?: string;
@@ -42,7 +34,7 @@ async function listUsers(q: UserQuery) {
 }
 
 router.get("/admin/users", async (req, res) => {
-  const query = parseQuery(ListQuery, req);
+  const query = parseQuery(AdminListUsersQueryParams, req);
   res.json(await listUsers(query));
 });
 

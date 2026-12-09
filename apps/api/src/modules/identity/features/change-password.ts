@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
+import { ChangePasswordBody } from "@workspace/api-zod";
 import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { requireAuth, currentUserId } from "../../access/public";
 import { establishSession } from "../../../shared/http/session";
 import { endAllSessions } from "../application/accounts";
@@ -10,11 +10,6 @@ import { parseBody } from "../../../shared/http/request";
 import { badRequest } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
-
-const ChangePasswordBody = z.object({
-  currentPassword: z.string().optional().default(""),
-  newPassword: z.string().min(6),
-});
 
 router.post("/auth/change-password", requireAuth, async (req, res) => {
   const userId = currentUserId(req);

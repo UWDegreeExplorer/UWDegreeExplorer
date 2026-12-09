@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
+import { CompleteRegistrationBody } from "@workspace/api-zod";
 import { db, emailVerificationsTable, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { establishSession } from "../../../shared/http/session";
 import { verifyCode } from "../application/verification-codes";
 import { toPublicUser } from "../domain/public-user";
@@ -12,16 +12,11 @@ import { isUsernameOrEmailTaken } from "../application/accounts";
 
 const router: IRouter = Router();
 
-const CompleteRegistrationBody = z.object({
-  email: z.string().email(),
-  code: z.string().trim().min(1),
-});
-
 router.post("/auth/register/verify", async (req, res) => {
   const input = parseBody(CompleteRegistrationBody, req, "Invalid");
 
   const normalizedEmail = normalizeEmail(input.email);
-  const result = await verifyCode(normalizedEmail, input.code, "register");
+  const result = await verifyCode(normalizedEmail, input.code.trim(), "register");
   if (!result.success || !result.pendingUserData) throw badRequest("Invalid");
 
   const { username, displayName, password: passwordHash } = result.pendingUserData;

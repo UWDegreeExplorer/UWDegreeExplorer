@@ -1,30 +1,21 @@
 import { Router, type IRouter } from "express";
+import { SaveGradeComponentBody } from "@workspace/api-zod";
 import { db } from "@workspace/db";
 import { userGradeComponents } from "@workspace/db/schema";
 import { ownsCourseGrade } from "../application/ownership";
 import { eq, and } from "drizzle-orm";
-import { z } from "zod";
 import { requireAuth, currentUserId } from "../../access/public";
 import { parseBody } from "../../../shared/http/request";
 import { badRequest, forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
-const SaveGradeComponentSchema = z.object({
-  id: z.number().int().positive().optional(),
-  courseGradeId: z.number().int().positive(),
-  parentId: z.number().int().positive().nullable().optional(),
-  name: z.string().trim().min(1),
-  weight: z.number().min(0).max(100),
-  score: z.number().min(0).max(100).nullable().optional(),
-  isLeaf: z.boolean().optional().default(true),
-});
-
 router.post("/planner/grades/components", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  const input = parseBody(SaveGradeComponentSchema, req, "Invalid grade component data");
+  const input = parseBody(SaveGradeComponentBody, req, "Invalid grade component data");
 
-  const { id, courseGradeId, parentId, name, weight, score, isLeaf } = input;
+  const { id, courseGradeId, parentId, weight, score, isLeaf } = input;
+  const name = input.name.trim();
 
   if (!(await ownsCourseGrade(userId, courseGradeId))) throw forbidden();
 

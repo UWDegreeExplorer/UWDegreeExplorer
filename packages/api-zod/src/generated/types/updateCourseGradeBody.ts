@@ -7,5 +7,9 @@
  */
 
 export type UpdateCourseGradeBody = {
-  targetGrade?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  targetGrade: number;
 };

@@ -1,14 +1,10 @@
 import { Router, type IRouter } from "express";
-import { z } from "zod";
+import { ParseScheduleBody } from "@workspace/api-zod";
 import { logger } from "../../../shared/infrastructure/logger";
 import { parseQuestSchedule } from "../domain/schedule-parser";
 import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
-
-const ParseScheduleBody = z.object({
-  text: z.string().min(1),
-});
 
 /**
  * POST /parse-schedule

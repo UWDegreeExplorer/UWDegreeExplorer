@@ -7,5 +7,6 @@
  */
 
 export type ParseScheduleBody = {
+  /** @minLength 1 */
   text: string;
 };

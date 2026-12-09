@@ -7,13 +7,30 @@
  */
 
 export interface GradeComponentInput {
+  /** @minimum 1 */
   id?: number;
+  /** @minimum 1 */
   courseGradeId: number;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   parentId?: number | null;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   name: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
   weight: number;
-  /** @nullable */
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
   score?: number | null;
-  isLeaf: boolean;
+  isLeaf?: boolean;
 }

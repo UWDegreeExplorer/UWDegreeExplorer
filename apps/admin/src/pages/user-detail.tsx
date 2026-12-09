@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useParams, Link } from "wouter";
-import { 
-  useGetUser, 
-  useBlockUser, 
-  useUnblockUser,
-  getGetUserQueryKey
-} from "@workspace/admin-api-client";
+import {
+  useAdminGetUser,
+  useAdminBlockUser,
+  useAdminUnblockUser,
+  getAdminGetUserQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { ArrowLeft, ShieldAlert, ShieldCheck, Mail, Calendar, Clock, AlertTriangle, MessageSquare, FileText } from "lucide-react";
@@ -34,12 +34,12 @@ export default function UserDetail() {
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [blockReason, setBlockReason] = useState("");
 
-  const { data, isLoading } = useGetUser(id!, {
-    query: { enabled: !!id, queryKey: getGetUserQueryKey(id!) }
+  const { data, isLoading } = useAdminGetUser(id!, {
+    query: { enabled: !!id, queryKey: getAdminGetUserQueryKey(id!) }
   });
 
-  const blockMutation = useBlockUser();
-  const unblockMutation = useUnblockUser();
+  const blockMutation = useAdminBlockUser();
+  const unblockMutation = useAdminUnblockUser();
 
   const handleBlock = () => {
     if (!id) return;
@@ -47,7 +47,7 @@ export default function UserDetail() {
       { id: id!, params: { reason: blockReason } },
       {
         onSuccess: (updatedUser) => {
-          queryClient.setQueryData(getGetUserQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetUserQueryKey(id!), (old: any) => 
             old ? { ...old, user: updatedUser } : old
           );
           setBlockDialogOpen(false);
@@ -66,7 +66,7 @@ export default function UserDetail() {
       { id: id! },
       {
         onSuccess: (updatedUser) => {
-          queryClient.setQueryData(getGetUserQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetUserQueryKey(id!), (old: any) => 
             old ? { ...old, user: updatedUser } : old
           );
           toast.success("User unblocked successfully");

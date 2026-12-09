@@ -7,13 +7,20 @@
  */
 
 export interface DraftInput {
+  /** @minimum 1 */
   id?: number;
   title?: string;
   body?: string;
   section?: string;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   postId?: number | null;
-  /** @nullable */
+  /**
+     * @minimum 1
+     * @nullable
+     */
   parentId?: number | null;
   isAnonymous?: boolean;
 }
