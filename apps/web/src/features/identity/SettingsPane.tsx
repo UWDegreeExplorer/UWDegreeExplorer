@@ -11,7 +11,7 @@ import {
   changePassword,
   deleteAccount,
 } from "@workspace/api-client-react";
-import { Settings, Sun, Moon, Monitor, Loader2, ShieldCheck, Lock } from "lucide-react";
+import { Settings, Sun, Moon, Monitor, Loader2, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";

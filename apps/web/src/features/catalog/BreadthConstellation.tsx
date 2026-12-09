@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import ForceGraph2D from "react-force-graph-2d";
 import { useGetBreadthGraph } from "@workspace/api-client-react";
-import { Loader2, Info, Maximize2, Minimize2, ZoomIn, ZoomOut, Filter, Layers } from "lucide-react";
+import { Loader2, Maximize2, ZoomIn, ZoomOut, Filter, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { CourseDetailSheet } from "./CourseDetailSheet";
 
 interface GraphNode {

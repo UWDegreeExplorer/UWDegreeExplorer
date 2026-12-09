@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
-import { AlertTriangle, Trash2, CheckCircle, ExternalLink, User } from "lucide-react";
+import { Trash2, CheckCircle, User } from "lucide-react";
 import { toast } from "sonner";
 import { 
   Table, 

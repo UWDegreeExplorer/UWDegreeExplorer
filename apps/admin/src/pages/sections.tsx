@@ -4,7 +4,7 @@ import {
 } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Library, MessageSquare, FileText, ArrowRight, Activity } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionBadge } from "@/components/status-badge";
 

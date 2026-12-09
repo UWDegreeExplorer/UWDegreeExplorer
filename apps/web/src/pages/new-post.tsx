@@ -1,23 +1,11 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useLocation } from "wouter";
-import {
-  useGetCurrentUser,
-  useCreatePost,
-  getListPostsQueryKey,
-  getGetSectionStatsQueryKey,
-  getGetRecentActivityQueryKey,
-  Section,
-  useSaveDraft,
-  deleteDraft,
-  getListDraftsQueryKey,
-  useListDrafts,
-  type DraftInput,
-} from "@workspace/api-client-react";
+import { useGetCurrentUser, useCreatePost, getListPostsQueryKey, getGetSectionStatsQueryKey, getGetRecentActivityQueryKey, useSaveDraft, deleteDraft, getListDraftsQueryKey, useListDrafts, type DraftInput } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2, Info, FileEdit } from "lucide-react";
+import { ArrowLeft, Loader2, FileEdit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";

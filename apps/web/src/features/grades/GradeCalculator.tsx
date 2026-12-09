@@ -1,33 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { 
-  Trash2, 
-  Calculator, 
-  ChevronRight, 
-  ChevronDown, 
-  Target, 
-  TrendingUp, 
-  AlertCircle,
-  GraduationCap,
-  RefreshCw,
-  FolderPlus,
-  FilePlus,
-  MoreVertical,
-  ArrowLeft,
-  Calendar,
-  GripVertical
-} from "lucide-react";
+import { Trash2, Calculator, ChevronRight, ChevronDown, Target, TrendingUp, RefreshCw, FolderPlus, FilePlus, MoreVertical, ArrowLeft, Calendar, GripVertical } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import {
   useGetCurrentUser,

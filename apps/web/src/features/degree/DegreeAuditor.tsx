@@ -1,35 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { 
-  ClipboardCheck, 
-  Loader2, 
-  Search, 
-  Plus, 
-  Trash2, 
-  CheckCircle2, 
-  AlertCircle, 
-  ChevronRight,
-  GraduationCap,
-  History,
-  FileText,
-  Settings,
-  AlertTriangle,
-  PlusCircle,
-  LayoutGrid,
-  Printer,
-  RotateCcw,
-  Save,
-  Upload,
-  ArrowRight
-} from "lucide-react";
+import { Loader2, Plus, Trash2, CheckCircle2, GraduationCap, History, Settings, AlertTriangle, PlusCircle, LayoutGrid, Printer, RotateCcw, Save, Upload, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";

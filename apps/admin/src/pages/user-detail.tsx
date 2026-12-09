@@ -14,18 +14,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, SectionBadge } from "@/components/status-badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 
 export default function UserDetail() {
@@ -263,31 +254,24 @@ export default function UserDetail() {
         </Card>
       </div>
 
-      <AlertDialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Block User</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to block {user.name}? They will no longer be able to post or comment.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="my-4">
-            <label className="text-sm font-medium mb-1 block">Reason (Optional)</label>
-            <Textarea 
-              placeholder="e.g. Repeated spam in Carpool section" 
-              value={blockReason}
-              onChange={(e) => setBlockReason(e.target.value)}
-              className="resize-none"
-            />
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleBlock} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Block User
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={blockDialogOpen}
+        onOpenChange={setBlockDialogOpen}
+        title="Block User"
+        description={`Are you sure you want to block ${user.name}? They will no longer be able to post or comment.`}
+        confirmLabel="Block User"
+        onConfirm={handleBlock}
+      >
+        <div className="my-4">
+          <label className="text-sm font-medium mb-1 block">Reason (Optional)</label>
+          <Textarea
+            placeholder="e.g. Repeated spam in Carpool section"
+            value={blockReason}
+            onChange={(e) => setBlockReason(e.target.value)}
+            className="resize-none"
+          />
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

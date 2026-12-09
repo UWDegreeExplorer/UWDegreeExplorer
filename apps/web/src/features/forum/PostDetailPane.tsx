@@ -35,7 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { UserCircle2, Loader2, Bookmark, Trash2, MessageCircle, Reply, Send, Heart, Flag } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ReportDialog } from "@/features/moderation";
 import { MessageUserButton } from "@/features/messaging";
 

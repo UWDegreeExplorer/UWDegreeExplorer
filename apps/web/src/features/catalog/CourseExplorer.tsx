@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useSearchCourses } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, BookOpen, GraduationCap, ArrowRight } from "lucide-react";
+import { Search, BookOpen, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface Course {

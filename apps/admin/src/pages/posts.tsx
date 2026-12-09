@@ -7,7 +7,7 @@ import {
 import { FORUM_SECTIONS } from "@workspace/forum-sections";
 import { Link } from "wouter";
 import { formatDistanceToNow, parseISO } from "date-fns";
-import { Search, FileText, MessageSquare, Flag, EyeOff, ThumbsUp, Ghost } from "lucide-react";
+import { Search, FileText, MessageSquare, Flag, ThumbsUp, Ghost } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

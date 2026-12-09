@@ -2,7 +2,6 @@ import { useListConversations } from "@workspace/api-client-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, MessageSquare, Search } from "lucide-react";
 import { relTime } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 
 export function ConversationList({ 
   selectedId, 
