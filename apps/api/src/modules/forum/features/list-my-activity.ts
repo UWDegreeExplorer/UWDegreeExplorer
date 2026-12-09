@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, commentsTable, bookmarksTable, likesTable } from "@workspace/db";
+import { db, postsTable, commentsTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
 import { visiblePosts, visibleComments } from "../infrastructure/visibility-filters";
+import { postEngagementCounts, postIsBookmarkedBy, postIsLikedBy } from "../infrastructure/post-counters";
 import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
@@ -21,11 +22,9 @@ router.get("/posts/activity", requireAuth, async (req, res) => {
       authorName: postsTable.authorNameSnapshot,
       createdAt: postsTable.createdAt,
       type: sql<string>`'post'`,
-      commentCount: sql<number>`(SELECT COUNT(*) FROM ${commentsTable} WHERE post_id = ${postsTable.id})`,
-      bookmarkCount: sql<number>`(SELECT COUNT(*) FROM ${bookmarksTable} WHERE post_id = ${postsTable.id})`,
-      likeCount: sql<number>`(SELECT COUNT(*) FROM ${likesTable} WHERE post_id = ${postsTable.id})`,
-      isBookmarked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${bookmarksTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
-      isLiked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
+      ...postEngagementCounts(),
+      isBookmarked: postIsBookmarkedBy(userId),
+      isLiked: postIsLikedBy(userId),
     })
     .from(postsTable)
     .where(and(eq(postsTable.authorId, userId), visiblePosts()));
@@ -41,11 +40,9 @@ router.get("/posts/activity", requireAuth, async (req, res) => {
       authorName: commentsTable.authorNameSnapshot,
       createdAt: commentsTable.createdAt,
       type: sql<string>`'comment'`,
-      commentCount: sql<number>`(SELECT COUNT(*) FROM ${commentsTable} WHERE post_id = ${postsTable.id})`,
-      bookmarkCount: sql<number>`(SELECT COUNT(*) FROM ${bookmarksTable} WHERE post_id = ${postsTable.id})`,
-      likeCount: sql<number>`(SELECT COUNT(*) FROM ${likesTable} WHERE post_id = ${postsTable.id})`,
-      isBookmarked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${bookmarksTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
-      isLiked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
+      ...postEngagementCounts(),
+      isBookmarked: postIsBookmarkedBy(userId),
+      isLiked: postIsLikedBy(userId),
     })
     .from(commentsTable)
     .leftJoin(postsTable, eq(commentsTable.postId, postsTable.id))

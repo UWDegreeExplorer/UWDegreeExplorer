@@ -4,6 +4,7 @@ import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { isUWaterlooEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
 
@@ -42,10 +43,7 @@ router.post("/auth/student-verification/send-code", requireAuth, async (req, res
     return;
   }
 
-  const allowedDomains = ["@uwaterloo.ca", "@edu.uwaterloo.ca"];
-  const isAllowed = allowedDomains.some(domain => email.endsWith(domain));
-
-  if (!isAllowed) {
+  if (!isUWaterlooEmail(email)) {
     res.status(400).json({ 
       message: "Only University of Waterloo emails (@uwaterloo.ca) are allowed for student verification." 
     });

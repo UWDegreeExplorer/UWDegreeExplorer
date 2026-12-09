@@ -5,6 +5,7 @@ import { listSavedSchedules } from "../../schedule/public";
 import { eq, sql, inArray } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
 import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { calculateCourseGradeSummary } from "../domain/grade-calculator";
 
 const router: IRouter = Router();
 
@@ -27,33 +28,6 @@ router.get("/planner/grades", requireAuthJson, async (req, res) => {
           .where(inArray(userGradeComponents.courseGradeId, grades.map(g => g.id)))
       : [];
 
-    // Helper to calculate score recursively
-    const calculateScore = (nodes: any[], courseId: number) => {
-      const courseNodes = nodes.filter(n => n.courseGradeId === courseId);
-      
-      const solve = (parentId: number | null): number => {
-        let sum = 0;
-        const children = courseNodes.filter(n => n.parentId === parentId);
-        for (const child of children) {
-          if (child.isLeaf) {
-            sum += (child.score || 0) * (child.weight / 100);
-          } else {
-            sum += solve(child.id) * (child.weight / 100);
-          }
-        }
-        return sum;
-      };
-
-      const totalWeight = courseNodes
-        .filter(n => n.parentId === null)
-        .reduce((acc, curr) => acc + (curr.weight || 0), 0);
-
-      return {
-        currentGrade: solve(null),
-        totalWeight
-      };
-    };
-
     // Get all current schedule course codes for reference
     const schedules = await listSavedSchedules(userId);
     
@@ -66,7 +40,7 @@ router.get("/planner/grades", requireAuthJson, async (req, res) => {
     });
 
     const gradesWithStats = grades.map(g => {
-      const stats = calculateScore(allComponents, g.id);
+      const stats = calculateCourseGradeSummary(allComponents, g.id);
       return {
         ...g,
         ...stats,

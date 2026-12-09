@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable } from "@workspace/db";
+import { db, postsTable, usersTable, bookmarksTable } from "@workspace/db";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
+import { postEngagementCounts, postIsLikedBy } from "../infrastructure/post-counters";
 import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
@@ -23,11 +24,9 @@ router.get("/posts/bookmarks", requireAuth, async (req, res) => {
       authorNameSnapshot: postsTable.authorNameSnapshot,
       createdAt: postsTable.createdAt,
       lastActivityAt: postsTable.lastActivityAt,
-      commentCount: sql<number>`(SELECT COUNT(*) FROM ${commentsTable} WHERE post_id = ${postsTable.id})`,
-      bookmarkCount: sql<number>`(SELECT COUNT(*) FROM ${bookmarksTable} WHERE post_id = ${postsTable.id})`,
-      likeCount: sql<number>`(SELECT COUNT(*) FROM ${likesTable} WHERE post_id = ${postsTable.id})`,
+      ...postEngagementCounts(),
       isBookmarked: sql<boolean>`true`,
-      isLiked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
+      isLiked: postIsLikedBy(userId),
     })
     .from(bookmarksTable)
     .innerJoin(postsTable, eq(bookmarksTable.postId, postsTable.id))
