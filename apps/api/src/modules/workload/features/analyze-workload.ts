@@ -1,22 +1,32 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { logger } from "../../../shared/infrastructure/logger";
 import { analyzeWorkload } from "../application/analyze-workload";
 
 const router: IRouter = Router();
 
-router.post("/planner/workload/analyze", async (req, res) => {
-  const { text, courses, term } = req.body;
+const AnalyzeWorkloadBody = z
+  .object({
+    text: z.string().min(1).optional(),
+    courses: z.array(z.unknown()).optional(),
+    term: z.string().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.text) || (Array.isArray(d.courses) && Boolean(d.term)), {
+    message: "No text or course data provided",
+  });
 
-  if (!text && (!courses || !term)) {
+router.post("/planner/workload/analyze", async (req, res) => {
+  const parsed = AnalyzeWorkloadBody.safeParse(req.body);
+  if (!parsed.success) {
     return res.status(400).json({ error: "No text or course data provided" });
   }
 
   try {
-    const result = await analyzeWorkload({ text, courses, term });
+    const result = await analyzeWorkload(parsed.data);
     return res.json(result);
-  } catch (error: any) {
+  } catch (error) {
     logger.error({ error }, "Workload analysis failed");
-    return res.status(500).json({ error: error.message || "Analysis failed" });
+    return res.status(500).json({ error: "Analysis failed" });
   }
 });
 

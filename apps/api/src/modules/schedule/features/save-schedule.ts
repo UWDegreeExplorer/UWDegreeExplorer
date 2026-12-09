@@ -1,9 +1,15 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
 import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
+
+const SaveScheduleBody = z.object({
+  term: z.string().trim().min(1),
+  courses: z.array(z.unknown()),
+});
 
 /**
  * POST /schedules
@@ -12,11 +18,12 @@ const router: IRouter = Router();
 router.post("/planner/schedules", requireAuthJson, async (req, res) => {
   const userId = currentUserId(req);
 
-  const { term, courses } = req.body;
-  if (!term || !courses) {
+  const parsed = SaveScheduleBody.safeParse(req.body);
+  if (!parsed.success) {
     res.status(400).json({ error: "Missing term or courses data" });
     return;
   }
+  const { term, courses } = parsed.data;
 
   try {
     await db

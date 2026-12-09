@@ -11,7 +11,12 @@ const router: IRouter = Router();
 router.delete("/posts/:id", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const id = parseInt(req.params.id as string);
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ message: "Invalid post ID" });
+    return;
+  }
+
   const [post] = await db
     .select()
     .from(postsTable)
@@ -28,7 +33,7 @@ router.delete("/posts/:id", requireAuth, async (req, res) => {
     return;
   }
 
-  await removePost(db, id);
+  await db.transaction((tx) => removePost(tx, id));
 
   res.json({ message: "Post deleted" });
 });

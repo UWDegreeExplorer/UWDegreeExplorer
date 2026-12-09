@@ -21,7 +21,7 @@ router.post("/auth/student-verification/send-code", requireAuth, async (req, res
     return;
   }
 
-  const { email } = parsed.data;
+  const email = parsed.data.email.trim().toLowerCase();
 
   // Check if this student email is already used by another verified account
   const existingVerified = await db
@@ -50,7 +50,7 @@ router.post("/auth/student-verification/send-code", requireAuth, async (req, res
     return;
   }
 
-  const result = await requestVerificationCode(email);
+  const result = await requestVerificationCode(email, "student_verification");
   if (!result.success) {
     res.status(429).json({ message: result.message });
     return;

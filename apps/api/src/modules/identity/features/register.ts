@@ -3,18 +3,25 @@ import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
 import { RegisterUserBody } from "@workspace/api-zod";
+import { establishSession } from "../../../shared/http/session";
 import { verifyRecaptcha } from "../infrastructure/recaptcha";
 import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();
 
 router.post("/auth/register", async (req, res) => {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_UNVERIFIED_REGISTER !== "true") {
+    res.status(403).json({ message: "Email verification is required for registration" });
+    return;
+  }
+
   const parsed = RegisterUserBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ message: "Invalid registration data" });
     return;
   }
   const { username, displayName, email, password, recaptchaToken } = parsed.data;
+  const normalizedEmail = email.trim().toLowerCase();
 
   const isHuman = await verifyRecaptcha(recaptchaToken);
   if (!isHuman) {
@@ -23,9 +30,9 @@ router.post("/auth/register", async (req, res) => {
   }
 
   const existing = await db
-    .select()
+    .select({ id: usersTable.id })
     .from(usersTable)
-    .where(or(eq(usersTable.username, username), eq(usersTable.email, email)))
+    .where(or(eq(usersTable.username, username), eq(usersTable.email, normalizedEmail)))
     .limit(1);
 
   if (existing.length > 0) {
@@ -39,7 +46,7 @@ router.post("/auth/register", async (req, res) => {
     .values({
       username,
       displayName,
-      email,
+      email: normalizedEmail,
       passwordHash,
     })
     .returning();
@@ -49,7 +56,7 @@ router.post("/auth/register", async (req, res) => {
     return;
   }
 
-  req.session.userId = user.id;
+  await establishSession(req, user.id);
   res.json(toPublicUser(user));
 });
 

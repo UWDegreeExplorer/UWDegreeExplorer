@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { courses, courseVersions, courseRequirements, subjectBreadth } from "@workspace/db/schema";
 import { eq, or, and, inArray } from "drizzle-orm";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -15,14 +16,14 @@ router.get("/planner/breadth/graph", async (req, res) => {
   try {
     const { category } = req.query;
 
-    console.log(`[Graph API] Fetching data for category: ${category || 'All'}`);
+    logger.debug({ category: category || "All" }, "Graph API fetching data");
 
     // 1. Fetch all subjects and their breadth categories
     const brSubjects = await db.select().from(subjectBreadth);
     const subjectToCategory = new Map(brSubjects.map(s => [s.subjectCode, s.category]));
     const brSubjectCodes = brSubjects.map(s => s.subjectCode).filter(Boolean) as string[];
 
-    console.log(`[Graph API] Found ${brSubjectCodes.length} BR subjects.`);
+    logger.debug({ count: brSubjectCodes.length }, "Graph API found BR subjects");
 
     if (brSubjectCodes.length === 0) {
       return res.json({ nodes: [], links: [] });
@@ -43,7 +44,7 @@ router.get("/planner/breadth/graph", async (req, res) => {
       .leftJoin(courseRequirements, eq(courses.courseId, courseRequirements.courseId))
       .where(inArray(courses.subjectCode, brSubjectCodes));
 
-    console.log(`[Graph API] Fetched ${rawCourses.length} raw course records.`);
+    logger.debug({ count: rawCourses.length }, "Graph API fetched raw course records");
 
     // 3. Build Nodes and Edges
     const nodesMap = new Map();
@@ -108,10 +109,10 @@ router.get("/planner/breadth/graph", async (req, res) => {
     // Final pass: Filter links to only those where both nodes are in nodesToReturn
     const finalLinks = links.filter(l => nodesMap.has(l.source) && nodesMap.has(l.target));
 
-    console.log(`[Graph API] Returning ${nodesToReturn.length} nodes and ${finalLinks.length} links.`);
+    logger.debug({ nodes: nodesToReturn.length, links: finalLinks.length }, "Graph API returning graph");
     return res.json({ nodes: nodesToReturn, links: finalLinks });
   } catch (error) {
-    console.error("[Graph API Error]", error);
+    logger.error({ error }, "Graph API error");
     return res.status(500).json({ error: "Failed to build course graph" });
   }
 });

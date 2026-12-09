@@ -1,19 +1,27 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { logger } from "../../../shared/infrastructure/logger";
 import { degreeDeps, runAudit, NoMatchingProgramsError } from "../application";
 
 const router: IRouter = Router();
 
+const RunAuditBody = z.object({
+  programSlugs: z.array(z.string().min(1)).min(1),
+  transcriptText: z.string().min(1),
+  assignments: z.record(z.string(), z.array(z.string())).optional(),
+  options: z.record(z.string(), z.unknown()).optional(),
+});
+
 /** POST /planner/audit — evaluate a transcript against one or more programs. */
 router.post("/planner/audit", async (req, res) => {
-  const { programSlugs, transcriptText, assignments, options } = req.body;
-  if (!programSlugs || !Array.isArray(programSlugs) || programSlugs.length === 0 || !transcriptText) {
+  const parsed = RunAuditBody.safeParse(req.body);
+  if (!parsed.success) {
     res.status(400).json({ error: "Missing programSlugs or transcriptText" });
     return;
   }
 
   try {
-    const results = await runAudit({ programSlugs, transcriptText, assignments, options }, degreeDeps);
+    const results = await runAudit(parsed.data, degreeDeps);
     res.json({ results });
   } catch (error) {
     if (error instanceof NoMatchingProgramsError) {

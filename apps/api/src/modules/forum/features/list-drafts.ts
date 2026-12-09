@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { draftsTable, postsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -32,7 +33,7 @@ router.get("/drafts", requireAuth, async (req, res) => {
 
     res.json(drafts);
   } catch (error) {
-    console.error("Failed to fetch drafts:", error);
+    logger.error({ error }, "Failed to fetch drafts");
     res.status(500).json({ message: "Internal server error" });
   }
 });

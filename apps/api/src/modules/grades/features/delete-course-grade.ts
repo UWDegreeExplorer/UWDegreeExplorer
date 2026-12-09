@@ -10,18 +10,18 @@ const router: IRouter = Router();
 // 6. Delete a course grade entry
 router.delete("/planner/grades/course/:id", requireAuthJson, async (req, res) => {
   const userId = currentUserId(req);
-  const id = req.params.id as string;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid course grade ID" });
+  }
 
   try {
-    const [courseGrade] = await db
-      .select({ id: userCourseGrades.id })
-      .from(userCourseGrades)
-      .where(and(eq(userCourseGrades.id, Number(id)), eq(userCourseGrades.userId, userId)))
-      .limit(1);
+    const [deleted] = await db
+      .delete(userCourseGrades)
+      .where(and(eq(userCourseGrades.id, id), eq(userCourseGrades.userId, userId)))
+      .returning({ id: userCourseGrades.id });
 
-    if (!courseGrade) return res.status(403).json({ error: "Forbidden" });
-
-    await db.delete(userCourseGrades).where(eq(userCourseGrades.id, Number(id)));
+    if (!deleted) return res.status(403).json({ error: "Forbidden" });
     return res.json({ success: true });
   } catch (error) {
     logger.error({ error }, "Failed to delete course grade");

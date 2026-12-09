@@ -8,11 +8,12 @@ import { requireAuth, currentUserId } from "../../../shared/http/auth";
 const router: IRouter = Router();
 
 const DraftSchema = z.object({
+  id: z.number().int().positive().optional(),
   title: z.string().optional(),
   body: z.string().optional(),
   section: z.string().optional(),
-  postId: z.number().optional().nullable(),
-  parentId: z.number().optional().nullable(),
+  postId: z.number().int().positive().optional().nullable(),
+  parentId: z.number().int().positive().optional().nullable(),
   isAnonymous: z.boolean().optional(),
 });
 
@@ -27,14 +28,14 @@ router.post("/drafts", requireAuth, async (req, res) => {
     return;
   }
 
-  const { id } = req.body;
+  const { id, ...draftData } = parsed.data;
 
-  if (id) {
+  if (id !== undefined) {
     // Update existing
     const updated = await db
       .update(draftsTable)
       .set({
-        ...parsed.data,
+        ...draftData,
         updatedAt: new Date(),
       })
       .where(and(eq(draftsTable.id, id), eq(draftsTable.userId, userId)))
@@ -50,7 +51,7 @@ router.post("/drafts", requireAuth, async (req, res) => {
     const inserted = await db
       .insert(draftsTable)
       .values({
-        ...parsed.data,
+        ...draftData,
         userId,
       })
       .returning();

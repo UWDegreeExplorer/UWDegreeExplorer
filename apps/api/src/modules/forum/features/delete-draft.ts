@@ -11,6 +11,10 @@ router.delete("/drafts/:id", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ message: "Invalid draft ID" });
+    return;
+  }
   const deleted = await db
     .delete(draftsTable)
     .where(and(eq(draftsTable.id, id), eq(draftsTable.userId, userId)))

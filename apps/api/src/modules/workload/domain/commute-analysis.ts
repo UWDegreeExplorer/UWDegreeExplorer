@@ -3,6 +3,45 @@
  * No I/O — walking-time lookup is injected.
  */
 
+export type CommuteStress = "impossible" | "high" | "low" | "none";
+
+export interface CommuteSegment {
+  to: string | undefined;
+  walk: number;
+  gap: number;
+  stress: CommuteStress;
+  day: string;
+}
+
+export interface CourseRatingsSummary {
+  liked?: number | null;
+  easy?: number | null;
+  useful?: number | null;
+}
+
+export interface ProfRatingsSummary {
+  liked?: number | null;
+  clear?: number | null;
+  engaging?: number | null;
+}
+
+export interface WorkloadCourseInput {
+  courseCode?: string;
+  type?: string;
+  isOnline?: boolean;
+  days?: string[] | string;
+  startTime?: string;
+  endTime?: string;
+  time?: string;
+  room?: string;
+  instructor?: string | null;
+  courseRatings?: CourseRatingsSummary;
+  profRatings?: ProfRatingsSummary;
+  commute?: CommuteSegment[];
+  individualWorkload?: number;
+  [key: string]: unknown;
+}
+
 export type WalkingTimeLookup = (
   fromBuilding: string,
   fromFloor: string,
@@ -10,8 +49,16 @@ export type WalkingTimeLookup = (
   toFloor: string,
 ) => number;
 
-export function normalizeScheduleCourses(courses: any[]): any[] {
-  return courses.map((c: any) => {
+interface DailySlot {
+  start: Date;
+  end: Date;
+  bCode: string;
+  bFloor: string;
+  ref: WorkloadCourseInput;
+}
+
+export function normalizeScheduleCourses(courses: WorkloadCourseInput[]): WorkloadCourseInput[] {
+  return courses.map((c) => {
     const dayStr = Array.isArray(c.days) ? c.days.join("") : c.days || "";
     if (!c.time && dayStr && c.startTime && c.endTime) {
       return { ...c, time: `${dayStr} ${c.startTime} ${c.endTime}` };
@@ -20,11 +67,14 @@ export function normalizeScheduleCourses(courses: any[]): any[] {
   });
 }
 
-export function attachCommuteStress(courses: any[], lookupWalkingTime: WalkingTimeLookup): void {
+export function attachCommuteStress(
+  courses: WorkloadCourseInput[],
+  lookupWalkingTime: WalkingTimeLookup,
+): void {
   const dayMap: Record<string, string> = { MO: "Mon", TU: "Tue", WE: "Wed", TH: "Thu", FR: "Fri" };
-  const dayStruct: Record<string, any[]> = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [] };
+  const dayStruct: Record<string, DailySlot[]> = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [] };
 
-  courses.forEach((c: any) => {
+  courses.forEach((c) => {
     const timeStr = c.time || "";
     const parts = timeStr.split(" ");
     if (parts.length < 3) return;
@@ -72,14 +122,15 @@ export function attachCommuteStress(courses: any[], lookupWalkingTime: WalkingTi
   });
 
   Object.keys(dayStruct).forEach((day) => {
-    const dailyCourses = dayStruct[day].sort((a: any, b: any) => a.start - b.start);
+    const dailyCourses = dayStruct[day].sort((a, b) => a.start.getTime() - b.start.getTime());
     for (let i = 0; i < dailyCourses.length - 1; i++) {
       const curr = dailyCourses[i];
       const nxt = dailyCourses[i + 1];
       if (curr.bCode !== "ONLN" && nxt.bCode !== "ONLN") {
         const wTime = lookupWalkingTime(curr.bCode, curr.bFloor, nxt.bCode, nxt.bFloor);
-        const gap = (nxt.start - curr.end) / 60000;
-        const stress = wTime > gap ? "impossible" : wTime > 15 || gap - wTime < 5 ? "high" : "low";
+        const gap = (nxt.start.getTime() - curr.end.getTime()) / 60000;
+        const stress: CommuteStress =
+          wTime > gap ? "impossible" : wTime > 15 || gap - wTime < 5 ? "high" : "low";
 
         if (!curr.ref.commute) curr.ref.commute = [];
         curr.ref.commute.push({ to: nxt.ref.courseCode, walk: wTime, gap, stress, day });

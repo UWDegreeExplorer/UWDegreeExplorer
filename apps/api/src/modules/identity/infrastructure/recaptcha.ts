@@ -1,6 +1,8 @@
-export async function verifyRecaptcha(token: string | undefined) {
+import { logger } from "../../../shared/infrastructure/logger";
+
+export async function verifyRecaptcha(token: string | undefined): Promise<boolean> {
   if (!process.env.RECAPTCHA_SECRET_KEY) {
-    console.warn("RECAPTCHA_SECRET_KEY not set, skipping verification");
+    logger.warn("RECAPTCHA_SECRET_KEY not set, skipping verification");
     return true;
   }
   if (!token) return false;
@@ -11,10 +13,10 @@ export async function verifyRecaptcha(token: string | undefined) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${token}`,
     });
-    const data = await response.json() as any;
-    return data.success;
+    const data = (await response.json()) as { success?: boolean };
+    return Boolean(data.success);
   } catch (error) {
-    console.error("reCAPTCHA verification error:", error);
+    logger.error({ error }, "reCAPTCHA verification error");
     return false;
   }
 }

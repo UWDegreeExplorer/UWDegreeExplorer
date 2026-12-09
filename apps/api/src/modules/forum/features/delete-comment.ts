@@ -34,7 +34,7 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
     return;
   }
 
-  const deletedCount = await hideCommentThread(db, comment);
+  const deletedCount = await db.transaction((tx) => hideCommentThread(tx, comment));
 
   res.json({ ok: true, deletedCount, postId: comment.postId });
 });

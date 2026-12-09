@@ -42,7 +42,11 @@ describe("workload domain", () => {
 
     const regularFall = calculateWorkloadScore("Fall 2026", [baseCourse()]);
     const earlyWinterImpossible = calculateWorkloadScore("Winter 2027", [
-      { ...baseCourse(), time: "MO 08:30 09:50", commute: [{ stress: "impossible" }] },
+      {
+        ...baseCourse(),
+        time: "MO 08:30 09:50",
+        commute: [{ to: "STAT 230", walk: 12, gap: 10, stress: "impossible", day: "Mon" }],
+      },
     ]);
 
     expect(earlyWinterImpossible).toBeGreaterThan(regularFall);

@@ -53,14 +53,7 @@ export const subjectBreadth = pgTable("planner_subject_breadth", {
   pk: primaryKey({ columns: [table.subjectCode, table.category] }),
 }));
 
-// 6. 专业列表表
-export const programs = pgTable("planner_programs", {
-  id: text("id").primaryKey(), // 4位数字 ID
-  name: text("name").notNull(),
-  category: text("category"),
-});
-
-// 7. Communication Requirement 课程清单
+// 6. Communication Requirement 课程清单
 export const communicationList = pgTable("planner_communication_list", {
   courseId: text("course_id").primaryKey().references(() => courses.courseId),
   courseCode: text("course_code").notNull(),

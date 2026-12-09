@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable } from "@workspace/db";
 import { sql, count } from "drizzle-orm";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -39,7 +40,7 @@ router.get("/stats/sections", async (_req, res) => {
 
     res.json(result);
   } catch (err) {
-    console.error("stats/sections error:", err);
+    logger.error({ err }, "stats/sections error");
     res.status(500).json({ message: "Internal server error" });
   }
 });
