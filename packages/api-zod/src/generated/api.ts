@@ -53,7 +53,7 @@ export const RegisterUserResponse = zod.object({
  * @summary Log in with username and password
  */
 export const LoginUserBody = zod.object({
-  "identifier": zod.string(),
+  "identifier": zod.string().describe('Username or email'),
   "password": zod.string(),
   "recaptchaToken": zod.string()
 })
@@ -117,11 +117,23 @@ export const UpdateCurrentUserResponse = zod.object({
 
 
 /**
+ * @summary Permanently delete the signed-in account
+ */
+export const DeleteAccountResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary Log in or register with Google access token
  */
+export const googleLoginBodyPasswordMin = 6;
+
+
+
 export const GoogleLoginBody = zod.object({
   "accessToken": zod.string(),
-  "password": zod.string().min(6).optional(),
+  "password": zod.string().min(googleLoginBodyPasswordMin).optional(),
   "recaptchaToken": zod.string().optional()
 })
 
@@ -257,7 +269,8 @@ export const GetPostResponse = zod.object({
   "isAnonymous": zod.boolean(),
   "isStudentVerified": zod.boolean(),
   "createdAt": zod.coerce.date(),
-  "status": zod.string()
+  "status": zod.string(),
+  "authorId": zod.number().nullable()
 }))
 })
 
@@ -300,7 +313,8 @@ export const CreateCommentResponse = zod.object({
   "isAnonymous": zod.boolean(),
   "isStudentVerified": zod.boolean(),
   "createdAt": zod.coerce.date(),
-  "status": zod.string()
+  "status": zod.string(),
+  "authorId": zod.number().nullable()
 })
 
 
@@ -363,5 +377,918 @@ export const GetRecentActivityResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 })
 export const GetRecentActivityResponse = zod.array(GetRecentActivityResponseItem)
+
+
+export const changePasswordBodyNewPasswordMin = 6;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "currentPassword": zod.string(),
+  "newPassword": zod.string().min(changePasswordBodyNewPasswordMin)
+})
+
+export const ChangePasswordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Email a code that completes registration
+ */
+export const requestRegistrationCodeBodyUsernameMin = 3;
+export const requestRegistrationCodeBodyUsernameMax = 30;
+
+export const requestRegistrationCodeBodyDisplayNameMax = 60;
+
+export const requestRegistrationCodeBodyPasswordMin = 6;
+export const requestRegistrationCodeBodyPasswordMax = 200;
+
+
+
+export const RequestRegistrationCodeBody = zod.object({
+  "username": zod.string().min(requestRegistrationCodeBodyUsernameMin).max(requestRegistrationCodeBodyUsernameMax),
+  "displayName": zod.string().min(1).max(requestRegistrationCodeBodyDisplayNameMax),
+  "email": zod.string().email(),
+  "password": zod.string().min(requestRegistrationCodeBodyPasswordMin).max(requestRegistrationCodeBodyPasswordMax),
+  "recaptchaToken": zod.string().optional()
+})
+
+export const RequestRegistrationCodeResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const CompleteRegistrationBody = zod.object({
+  "email": zod.string(),
+  "code": zod.string()
+})
+
+export const CompleteRegistrationResponse = zod.object({
+  "id": zod.number(),
+  "username": zod.string(),
+  "displayName": zod.string(),
+  "email": zod.string(),
+  "isAdmin": zod.boolean(),
+  "studentEmail": zod.string().nullish(),
+  "isStudentVerified": zod.boolean(),
+  "status": zod.string()
+})
+
+
+export const RequestPasswordResetBody = zod.object({
+  "email": zod.string()
+})
+
+export const RequestPasswordResetResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const resetPasswordBodyNewPasswordMin = 6;
+
+
+
+export const ResetPasswordBody = zod.object({
+  "email": zod.string(),
+  "code": zod.string(),
+  "newPassword": zod.string().min(resetPasswordBodyNewPasswordMin)
+})
+
+export const ResetPasswordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const ToggleBookmarkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ToggleBookmarkResponse = zod.object({
+  "bookmarked": zod.boolean()
+})
+
+
+export const ListBookmarksResponseItem = zod.object({
+  "id": zod.number(),
+  "postId": zod.number(),
+  "section": zod.string(),
+  "title": zod.string(),
+  "content": zod.string().optional(),
+  "isAnonymous": zod.boolean(),
+  "authorName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "type": zod.enum(['post', 'comment']),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "likeCount": zod.number(),
+  "isBookmarked": zod.boolean(),
+  "isLiked": zod.boolean()
+}).describe('A post or comment in a personal feed (activity, bookmarks).')
+export const ListBookmarksResponse = zod.array(ListBookmarksResponseItem)
+
+
+/**
+ * @summary The signed-in user's posts and comments
+ */
+export const ListMyActivityResponseItem = zod.object({
+  "id": zod.number(),
+  "postId": zod.number(),
+  "section": zod.string(),
+  "title": zod.string(),
+  "content": zod.string().optional(),
+  "isAnonymous": zod.boolean(),
+  "authorName": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "type": zod.enum(['post', 'comment']),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "likeCount": zod.number(),
+  "isBookmarked": zod.boolean(),
+  "isLiked": zod.boolean()
+}).describe('A post or comment in a personal feed (activity, bookmarks).')
+export const ListMyActivityResponse = zod.array(ListMyActivityResponseItem)
+
+
+export const TogglePostLikeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const TogglePostLikeResponse = zod.object({
+  "liked": zod.boolean(),
+  "likeCount": zod.number().optional()
+})
+
+
+export const ToggleCommentLikeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ToggleCommentLikeResponse = zod.object({
+  "liked": zod.boolean(),
+  "likeCount": zod.number().optional()
+})
+
+
+export const ListMyLikesResponse = zod.object({
+  "posts": zod.array(zod.record(zod.string(), zod.unknown())),
+  "comments": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+export const ListDraftsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "section": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "body": zod.string().nullish(),
+  "postId": zod.number().nullish(),
+  "parentId": zod.number().nullish(),
+  "isAnonymous": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "postTitle": zod.string().nullish()
+})
+export const ListDraftsResponse = zod.array(ListDraftsResponseItem)
+
+
+/**
+ * @summary Create a draft, or update it when `id` is given
+ */
+export const SaveDraftBody = zod.object({
+  "id": zod.number().optional(),
+  "title": zod.string().optional(),
+  "body": zod.string().optional(),
+  "section": zod.string().optional(),
+  "postId": zod.number().nullish(),
+  "parentId": zod.number().nullish(),
+  "isAnonymous": zod.boolean().optional()
+})
+
+export const SaveDraftResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "section": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "body": zod.string().nullish(),
+  "postId": zod.number().nullish(),
+  "parentId": zod.number().nullish(),
+  "isAnonymous": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "postTitle": zod.string().nullish()
+})
+
+
+export const DeleteDraftParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteDraftResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const ListNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['reply_to_post', 'reply_to_comment', 'connect_request', 'connect_accepted', 'dm_message']),
+  "postId": zod.number().nullish(),
+  "postTitle": zod.string(),
+  "actorName": zod.string(),
+  "commentId": zod.number().nullish(),
+  "connectRequestId": zod.string().nullish(),
+  "conversationId": zod.string().nullish(),
+  "metadata": zod.record(zod.string(), zod.unknown()).nullish(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "postDeleted": zod.boolean()
+})
+export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem)
+
+
+export const GetUnreadNotificationCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+export const MarkNotificationReadParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const MarkNotificationReadResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const MarkAllNotificationsReadResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const GetUnreadMessageCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+export const ListConversationsResponseItem = zod.object({
+  "id": zod.string(),
+  "updatedAt": zod.coerce.date(),
+  "otherUser": zod.object({
+  "id": zod.number(),
+  "username": zod.string(),
+  "displayName": zod.string(),
+  "avatarUrl": zod.string().nullish()
+}),
+  "lastMessage": zod.object({
+  "body": zod.string().nullish(),
+  "createdAt": zod.coerce.date().nullish(),
+  "senderId": zod.number().nullish()
+}),
+  "unreadCount": zod.number()
+})
+export const ListConversationsResponse = zod.array(ListConversationsResponseItem)
+
+
+/**
+ * @summary Get or create the conversation with a user
+ */
+export const OpenConversationBody = zod.object({
+  "targetUserId": zod.number()
+})
+
+export const OpenConversationResponse = zod.object({
+  "id": zod.string()
+})
+
+
+export const GetConversationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetConversationResponse = zod.object({
+  "id": zod.string(),
+  "otherUser": zod.object({
+  "id": zod.number(),
+  "username": zod.string(),
+  "displayName": zod.string(),
+  "avatarUrl": zod.string().nullish()
+})
+})
+
+
+export const ListMessagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListMessagesQueryParams = zod.object({
+  "cursor": zod.coerce.string().optional(),
+  "limit": zod.coerce.number().optional()
+})
+
+export const ListMessagesResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "conversationId": zod.string(),
+  "senderId": zod.number().nullish(),
+  "body": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "deletedAt": zod.coerce.date().nullish()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+export const SendMessageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const SendMessageBody = zod.object({
+  "body": zod.string()
+})
+
+
+export const MarkConversationReadParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const MarkConversationReadResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Ask the anonymous author of a post or comment to connect
+ */
+export const SendConnectRequestBody = zod.object({
+  "sourcePostId": zod.number(),
+  "sourceCommentId": zod.number().optional()
+})
+
+export const SendConnectRequestResponse = zod.object({
+  "id": zod.string().optional(),
+  "status": zod.string(),
+  "conversationId": zod.string().optional()
+})
+
+
+export const AcceptConnectRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AcceptConnectRequestResponse = zod.object({
+  "conversationId": zod.string()
+})
+
+
+export const DeclineConnectRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeclineConnectRequestResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const ListProgramsResponse = zod.object({
+  "programs": zod.array(zod.object({
+  "slug": zod.string(),
+  "label": zod.string()
+}))
+})
+
+
+export const GetProgramRulesParams = zod.object({
+  "program": zod.coerce.string()
+})
+
+export const GetProgramRulesResponse = zod.object({
+  "program": zod.object({
+  "slug": zod.string(),
+  "label": zod.string(),
+  "checklistFile": zod.string().nullish(),
+  "creditUnits": zod.number(),
+  "constraintCount": zod.number()
+}),
+  "rules": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "group": zod.string().optional(),
+  "type": zod.string(),
+  "unitsRequired": zod.number(),
+  "options": zod.array(zod.string()).optional(),
+  "isConstraint": zod.boolean().optional(),
+  "requirement": zod.string().optional(),
+  "inputType": zod.string().optional(),
+  "step": zod.string().optional(),
+  "defaultValue": zod.string().optional()
+}))
+})
+
+
+export const RunAuditBody = zod.object({
+  "programSlugs": zod.array(zod.string()),
+  "transcriptText": zod.string(),
+  "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
+  "options": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const RunAuditResponse = zod.object({
+  "results": zod.array(zod.object({
+  "programSlug": zod.string(),
+  "programLabel": zod.string(),
+  "report": zod.object({
+  "totalUnitsRequired": zod.number(),
+  "totalUnitsSatisfied": zod.number(),
+  "isComplete": zod.boolean(),
+  "groups": zod.array(zod.object({
+  "name": zod.string(),
+  "rules": zod.array(zod.object({
+  "name": zod.string(),
+  "unitsRequired": zod.number(),
+  "satisfiedUnits": zod.number(),
+  "isSatisfied": zod.boolean(),
+  "consumedCourses": zod.array(zod.string())
+}))
+})),
+  "unusedCourses": zod.array(zod.record(zod.string(), zod.unknown())).optional()
+}),
+  "constraintsReport": zod.array(zod.object({
+  "name": zod.string(),
+  "isMet": zod.boolean(),
+  "message": zod.string()
+}))
+}))
+})
+
+
+export const GetAuditStateResponse = zod.object({
+  "state": zod.union([zod.object({
+  "programSlugs": zod.array(zod.string()),
+  "transcriptText": zod.string(),
+  "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
+  "options": zod.record(zod.string(), zod.unknown()).optional()
+}).and(zod.object({
+  "userId": zod.number().optional(),
+  "updatedAt": zod.coerce.date().optional()
+})),zod.null()])
+})
+
+
+export const SaveAuditStateBody = zod.object({
+  "programSlugs": zod.array(zod.string()),
+  "transcriptText": zod.string(),
+  "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
+  "options": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const SaveAuditStateResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const SearchCoursesQueryParams = zod.object({
+  "q": zod.coerce.string().optional(),
+  "subject": zod.coerce.string().optional(),
+  "level": zod.coerce.string().optional()
+})
+
+export const SearchCoursesResponseItem = zod.object({
+  "courseId": zod.string(),
+  "subjectCode": zod.string(),
+  "catalogNumber": zod.string(),
+  "units": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "breadthCategory": zod.string().optional(),
+  "prereqRaw": zod.string().optional()
+})
+export const SearchCoursesResponse = zod.array(SearchCoursesResponseItem)
+
+
+export const GetCourseParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetCourseResponse = zod.object({
+  "courseId": zod.string(),
+  "subjectCode": zod.string(),
+  "catalogNumber": zod.string(),
+  "units": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "requirementsRaw": zod.string(),
+  "prereqRaw": zod.string(),
+  "coreqRaw": zod.string(),
+  "antireqRaw": zod.string(),
+  "offeringHistory": zod.array(zod.string()),
+  "uwflowRating": zod.union([zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),zod.null()]).optional()
+})
+
+
+export const GetBreadthGraphQueryParams = zod.object({
+  "category": zod.coerce.string().optional()
+})
+
+export const GetBreadthGraphResponse = zod.object({
+  "nodes": zod.array(zod.object({
+  "id": zod.string(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "category": zod.string(),
+  "val": zod.number().optional()
+})),
+  "links": zod.array(zod.object({
+  "source": zod.string(),
+  "target": zod.string(),
+  "type": zod.string()
+}))
+})
+
+
+export const ParseScheduleBody = zod.object({
+  "text": zod.string()
+})
+
+export const ParseScheduleResponse = zod.object({
+  "term": zod.string(),
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "section": zod.string(),
+  "days": zod.array(zod.string()),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "isOnline": zod.boolean()
+}))
+})
+
+
+export const GenerateIcsBody = zod.object({
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "section": zod.string(),
+  "days": zod.array(zod.string()),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "isOnline": zod.boolean()
+}))
+})
+
+
+export const ListSchedulesResponseItem = zod.object({
+  "term": zod.string(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListSchedulesResponse = zod.array(ListSchedulesResponseItem)
+
+
+export const SaveScheduleBody = zod.object({
+  "term": zod.string(),
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "section": zod.string(),
+  "days": zod.array(zod.string()),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "isOnline": zod.boolean()
+}))
+})
+
+export const SaveScheduleResponse = zod.object({
+  "success": zod.boolean(),
+  "term": zod.string()
+})
+
+
+export const GetScheduleParams = zod.object({
+  "term": zod.coerce.string()
+})
+
+export const GetScheduleResponse = zod.object({
+  "term": zod.string(),
+  "data": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "section": zod.string(),
+  "days": zod.array(zod.string()),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "isOnline": zod.boolean()
+})),
+  "updatedAt": zod.coerce.date().optional()
+})
+
+
+export const DeleteScheduleParams = zod.object({
+  "term": zod.coerce.string()
+})
+
+export const DeleteScheduleResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const AnalyzeWorkloadBody = zod.object({
+  "text": zod.string().optional(),
+  "term": zod.string().optional(),
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "section": zod.string(),
+  "days": zod.array(zod.string()),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "isOnline": zod.boolean()
+})).optional()
+}).describe('Either raw Quest schedule `text`, or already-parsed `courses` with their `term`.')
+
+export const AnalyzeWorkloadResponse = zod.object({
+  "term": zod.string(),
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "time": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "isOnline": zod.boolean(),
+  "courseRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "profRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "individualWorkload": zod.number(),
+  "commute": zod.array(zod.object({
+  "to": zod.string(),
+  "walk": zod.number(),
+  "gap": zod.number(),
+  "stress": zod.enum(['low', 'high', 'impossible']),
+  "day": zod.string()
+})).optional()
+})),
+  "score": zod.number()
+})
+
+
+export const ListWorkloadsResponseItem = zod.object({
+  "term": zod.string(),
+  "score": zod.number(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListWorkloadsResponse = zod.array(ListWorkloadsResponseItem)
+
+
+export const SaveWorkloadBody = zod.object({
+  "term": zod.string(),
+  "courses": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "time": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "isOnline": zod.boolean(),
+  "courseRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "profRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "individualWorkload": zod.number(),
+  "commute": zod.array(zod.object({
+  "to": zod.string(),
+  "walk": zod.number(),
+  "gap": zod.number(),
+  "stress": zod.enum(['low', 'high', 'impossible']),
+  "day": zod.string()
+})).optional()
+})),
+  "score": zod.number()
+})
+
+export const SaveWorkloadResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const GetWorkloadParams = zod.object({
+  "term": zod.coerce.string()
+})
+
+export const GetWorkloadResponse = zod.object({
+  "term": zod.string(),
+  "data": zod.array(zod.object({
+  "courseCode": zod.string(),
+  "type": zod.string(),
+  "time": zod.string(),
+  "room": zod.string(),
+  "instructor": zod.string().nullable(),
+  "isOnline": zod.boolean(),
+  "courseRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "profRatings": zod.object({
+  "liked": zod.number().nullish(),
+  "easy": zod.number().nullish(),
+  "useful": zod.number().nullish(),
+  "clear": zod.number().nullish(),
+  "engaging": zod.number().nullish()
+}),
+  "individualWorkload": zod.number(),
+  "commute": zod.array(zod.object({
+  "to": zod.string(),
+  "walk": zod.number(),
+  "gap": zod.number(),
+  "stress": zod.enum(['low', 'high', 'impossible']),
+  "day": zod.string()
+})).optional()
+})),
+  "score": zod.number(),
+  "updatedAt": zod.coerce.date().optional()
+})
+
+
+export const DeleteWorkloadParams = zod.object({
+  "term": zod.coerce.string()
+})
+
+export const DeleteWorkloadResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const ListGradesResponseItem = zod.object({
+  "id": zod.number(),
+  "term": zod.string(),
+  "courseCode": zod.string(),
+  "targetGrade": zod.number(),
+  "components": zod.array(zod.object({
+  "id": zod.number(),
+  "courseGradeId": zod.number(),
+  "parentId": zod.number().nullable(),
+  "name": zod.string(),
+  "weight": zod.number(),
+  "score": zod.number().nullable(),
+  "isLeaf": zod.boolean(),
+  "updatedAt": zod.coerce.date().optional()
+})),
+  "isActive": zod.boolean().optional(),
+  "currentGrade": zod.number().optional(),
+  "totalWeight": zod.number().optional()
+})
+export const ListGradesResponse = zod.array(ListGradesResponseItem)
+
+
+/**
+ * @summary Create grade entries for courses in saved schedules
+ */
+export const SyncGradesResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const GetCourseGradeParams = zod.object({
+  "term": zod.coerce.string(),
+  "courseCode": zod.coerce.string()
+})
+
+export const GetCourseGradeResponse = zod.object({
+  "id": zod.number(),
+  "term": zod.string(),
+  "courseCode": zod.string(),
+  "targetGrade": zod.number(),
+  "components": zod.array(zod.object({
+  "id": zod.number(),
+  "courseGradeId": zod.number(),
+  "parentId": zod.number().nullable(),
+  "name": zod.string(),
+  "weight": zod.number(),
+  "score": zod.number().nullable(),
+  "isLeaf": zod.boolean(),
+  "updatedAt": zod.coerce.date().optional()
+})),
+  "isActive": zod.boolean().optional(),
+  "currentGrade": zod.number().optional(),
+  "totalWeight": zod.number().optional()
+})
+
+
+/**
+ * @summary Create a component, or update it when `id` is given
+ */
+export const SaveGradeComponentBody = zod.object({
+  "id": zod.number().optional(),
+  "courseGradeId": zod.number(),
+  "parentId": zod.number().nullish(),
+  "name": zod.string(),
+  "weight": zod.number(),
+  "score": zod.number().nullish(),
+  "isLeaf": zod.boolean()
+})
+
+export const SaveGradeComponentResponse = zod.object({
+  "id": zod.number(),
+  "courseGradeId": zod.number(),
+  "parentId": zod.number().nullable(),
+  "name": zod.string(),
+  "weight": zod.number(),
+  "score": zod.number().nullable(),
+  "isLeaf": zod.boolean(),
+  "updatedAt": zod.coerce.date().optional()
+})
+
+
+export const DeleteGradeComponentParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteGradeComponentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const UpdateCourseGradeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateCourseGradeBody = zod.object({
+  "targetGrade": zod.number().optional()
+})
+
+export const UpdateCourseGradeResponse = zod.object({
+  "id": zod.number(),
+  "term": zod.string(),
+  "courseCode": zod.string(),
+  "targetGrade": zod.number(),
+  "components": zod.array(zod.object({
+  "id": zod.number(),
+  "courseGradeId": zod.number(),
+  "parentId": zod.number().nullable(),
+  "name": zod.string(),
+  "weight": zod.number(),
+  "score": zod.number().nullable(),
+  "isLeaf": zod.boolean(),
+  "updatedAt": zod.coerce.date().optional()
+})),
+  "isActive": zod.boolean().optional(),
+  "currentGrade": zod.number().optional(),
+  "totalWeight": zod.number().optional()
+})
+
+
+export const DeleteCourseGradeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteCourseGradeResponse = zod.object({
+  "success": zod.boolean()
+})
 
 
