@@ -1,5 +1,5 @@
 import { NotFoundError } from "../../../shared/errors";
-import { DegreeEngine, parseTranscriptText } from "@workspace/planner-engine/degree-audit";
+import { DegreeEngine, parseTranscriptText } from "@workspace/degree-engine/degree-audit";
 import type { CourseFacts, ProgramRepository } from "../domain/ports";
 
 export interface RunAuditInput {

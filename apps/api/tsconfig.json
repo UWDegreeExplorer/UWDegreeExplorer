@@ -16,7 +16,7 @@
       "path": "../../packages/forum-sections"
     },
     {
-      "path": "../../packages/planner-engine"
+      "path": "../../packages/degree-engine"
     },
     {
       "path": "../../packages/db"

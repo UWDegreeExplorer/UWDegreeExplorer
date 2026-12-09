@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { summarizeProgram } from "@workspace/planner-engine/degree-audit";
+import { summarizeProgram } from "@workspace/degree-engine/degree-audit";
 import { degreeDeps } from "../application";
 import { notFound } from "../../../shared/http/errors";
 

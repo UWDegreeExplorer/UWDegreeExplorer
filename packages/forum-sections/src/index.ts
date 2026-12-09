@@ -1,7 +1,7 @@
 /**
  * The forum's sections: the one list the API, the web app and the admin
  * console all read. The keys must match the `Section` enum in
- * lib/api-spec/openapi.yaml (apps/api checks this in a test).
+ * packages/api-spec/openapi.yaml (apps/api checks this in a test).
  */
 export const FORUM_SECTIONS = [
   { key: "carpool", label: "Carpool" },

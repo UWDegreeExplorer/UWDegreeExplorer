@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
-import { transcriptPdfTextToEditorText } from "@workspace/planner-engine/degree-audit";
+import { transcriptPdfTextToEditorText } from "@workspace/degree-engine/degree-audit";
 import { requireAuth } from "../../access/public";
 import { parsePdfText } from "../infrastructure/pdf-text";
 import { badRequest } from "../../../shared/http/errors";
