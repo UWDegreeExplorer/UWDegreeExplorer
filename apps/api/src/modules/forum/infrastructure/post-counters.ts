@@ -26,3 +26,11 @@ export const postIsLikedBy = (userId: number | undefined) =>
   userId
     ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})`
     : sql<boolean>`false`;
+
+export const commentLikeCount = () =>
+  sql<number>`(SELECT COUNT(*) FROM ${likesTable} WHERE comment_id = ${commentsTable.id})`.mapWith(Number);
+
+export const commentIsLikedBy = (userId: number | undefined) =>
+  userId
+    ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE comment_id = ${commentsTable.id} AND user_id = ${userId})`
+    : sql<boolean>`false`;

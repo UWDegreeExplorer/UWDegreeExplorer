@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, connectRequestsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { currentUserId } from "../../access/public";
-import { badRequest, notFound } from "../../../shared/http/errors";
+import { loadPendingRequestFor } from "./_pending-connect-request";
 
 const router: IRouter = Router();
 
@@ -12,15 +12,7 @@ router.post("/dm/connect-requests/:id/decline", async (req, res) => {
   const userId = currentUserId(req);
   const { id } = req.params;
 
-  const [request] = await db
-    .select()
-    .from(connectRequestsTable)
-    .where(eq(connectRequestsTable.id, id))
-    .limit(1);
-
-  if (!request || request.targetUserId !== userId) throw notFound("Request not found");
-
-  if (request.status !== "pending") throw badRequest("Request already handled");
+  await loadPendingRequestFor(userId, id);
 
   await db.transaction(async (tx) => {
     await tx

@@ -1,10 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, usersTable, bookmarksTable, likesTable } from "@workspace/db";
+import { db, postsTable, usersTable } from "@workspace/db";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { ListPostsQueryParams } from "@workspace/api-zod";
-import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts } from "../infrastructure/visibility-filters";
-import { postEngagementCounts } from "../infrastructure/post-counters";
+import { postSummaryColumns, toPostSummary } from "../infrastructure/post-summary";
 import { optionalViewer } from "../../access/public";
 import { parseQuery } from "../../../shared/http/request";
 
@@ -24,56 +23,16 @@ router.get("/posts", async (req, res) => {
     );
   }
 
-  const userId = optionalViewer(req)?.id;
+  const viewer = optionalViewer(req);
 
   const rows = await db
-    .select({
-      id: postsTable.id,
-      title: postsTable.title,
-      section: postsTable.section,
-      authorId: postsTable.authorId,
-      isAnonymous: postsTable.isAnonymous,
-      authorName: usersTable.displayName,
-      isStudentVerified: usersTable.isStudentVerified,
-      authorNameSnapshot: postsTable.authorNameSnapshot,
-      createdAt: postsTable.createdAt,
-      lastActivityAt: postsTable.lastActivityAt,
-      ...postEngagementCounts(),
-      isBookmarked: sql<boolean>`CASE WHEN ${bookmarksTable.id} IS NOT NULL THEN TRUE ELSE FALSE END`,
-      isLiked: sql<boolean>`CASE WHEN ${likesTable.id} IS NOT NULL THEN TRUE ELSE FALSE END`,
-    })
+    .select(postSummaryColumns(viewer?.id))
     .from(postsTable)
     .leftJoin(usersTable, eq(postsTable.authorId, usersTable.id))
-    .leftJoin(bookmarksTable, and(
-      eq(bookmarksTable.postId, postsTable.id),
-      eq(bookmarksTable.userId, userId || -1)
-    ))
-    .leftJoin(likesTable, and(
-      eq(likesTable.postId, postsTable.id),
-      eq(likesTable.userId, userId || -1)
-    ))
-    .where(filters.length > 0 ? and(...filters) : undefined)
+    .where(and(...filters))
     .orderBy(desc(postsTable.lastActivityAt));
 
-  res.json(
-    rows.map((r) => {
-      const isOwner = userId && r.authorId === userId;
-      return {
-        ...r,
-        authorId: (r.isAnonymous && !isOwner) ? null : r.authorId,
-        authorName: listedAuthorName(r),
-        excerpt: "",
-        commentCount: Number(r.commentCount),
-        bookmarkCount: Number(r.bookmarkCount),
-        isBookmarked: Boolean(r.isBookmarked),
-        likeCount: Number(r.likeCount),
-        isLiked: Boolean(r.isLiked),
-        isStudentVerified: Boolean(r.isStudentVerified),
-        createdAt: r.createdAt.toISOString(),
-        lastActivityAt: r.lastActivityAt.toISOString(),
-      };
-    }),
-  );
+  res.json(rows.map((r) => toPostSummary(r, viewer, 0)));
 });
 
 export default router;

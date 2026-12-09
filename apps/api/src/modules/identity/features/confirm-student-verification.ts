@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
 import { parseBody } from "../../../shared/http/request";
 import { HttpError, badRequest } from "../../../shared/http/errors";
+import { isStudentEmailClaimed } from "../application/accounts";
 
 const router: IRouter = Router();
 
@@ -27,19 +28,7 @@ router.post("/auth/student-verification/verify-code", requireAuth, async (req, r
   const input = parseBody(VerifyCodeBody, req, "Invalid code format");
 
   // Re-check uniqueness right before confirming to prevent concurrent binding races.
-  const [alreadyClaimed] = await db
-    .select({ id: usersTable.id })
-    .from(usersTable)
-    .where(
-      and(
-        eq(usersTable.studentEmail, user.studentEmail),
-        eq(usersTable.isStudentVerified, true),
-        ne(usersTable.id, userId),
-      ),
-    )
-    .limit(1);
-
-  if (alreadyClaimed) throw new HttpError(409, "This student email is already bound to another account.");
+  if (await isStudentEmailClaimed(user.studentEmail, userId)) throw new HttpError(409, "This student email is already bound to another account.");
 
   const result = await verifyCode(user.studentEmail, input.code, "student_verification");
   if (!result.success) {

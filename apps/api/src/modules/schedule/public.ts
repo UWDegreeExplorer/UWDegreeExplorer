@@ -3,4 +3,4 @@
  * Other modules import from here only, never from schedule's internals.
  */
 export { parseQuestSchedule } from "./domain/schedule-parser";
-export { listSavedSchedules } from "./application/saved-schedules";
+export { listScheduledCourses } from "./application/saved-schedules";

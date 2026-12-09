@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
+import { userGradeComponents } from "@workspace/db/schema";
+import { ownsCourseGrade } from "../application/ownership";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { requireAuth, currentUserId } from "../../access/public";
@@ -25,13 +26,7 @@ router.post("/planner/grades/components", requireAuth, async (req, res) => {
 
   const { id, courseGradeId, parentId, name, weight, score, isLeaf } = input;
 
-  const [courseGrade] = await db
-    .select({ id: userCourseGrades.id })
-    .from(userCourseGrades)
-    .where(and(eq(userCourseGrades.id, courseGradeId), eq(userCourseGrades.userId, userId)))
-    .limit(1);
-
-  if (!courseGrade) throw forbidden("Forbidden");
+  if (!(await ownsCourseGrade(userId, courseGradeId))) throw forbidden();
 
   if (parentId != null) {
     const [parent] = await db

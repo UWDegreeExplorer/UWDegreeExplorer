@@ -12,7 +12,7 @@ export function canViewPost(
 /** Content can be removed by its author or by an administrator. */
 export function canRemoveContent(
   content: { authorId: number | null },
-  viewer: { id: number; isAdmin: boolean },
+  viewer: { id: number | null; isAdmin: boolean } | null,
 ): boolean {
-  return content.authorId === viewer.id || viewer.isAdmin;
+  return viewer != null && (viewer.isAdmin || (viewer.id != null && content.authorId === viewer.id));
 }

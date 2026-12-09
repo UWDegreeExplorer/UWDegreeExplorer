@@ -1,5 +1,5 @@
 import { ParsedCourse } from "./schedule-parser";
-import { format, addDays, parseISO, isBefore, isEqual, getDay } from "date-fns";
+import { format, addDays, parseISO, isBefore, getDay } from "date-fns";
 
 const DAY_MAP: Record<string, number> = {
   'SU': 0, 'MO': 1, 'TU': 2, 'WE': 3, 'TH': 4, 'FR': 5, 'SA': 6

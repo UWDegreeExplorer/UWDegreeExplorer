@@ -1,5 +1,5 @@
 import { db, usersTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 
 export type AccountStatus = "active" | "blocked";
 
@@ -31,4 +31,30 @@ export async function findAccountStanding(userId: number): Promise<{ isAdmin: bo
     .where(eq(usersTable.id, userId))
     .limit(1);
   return user ?? null;
+}
+
+/** Whether another account already uses this username or email. */
+export async function isUsernameOrEmailTaken(username: string, email: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(or(eq(usersTable.username, username), eq(usersTable.email, email)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Whether a verified account other than `exceptUserId` has bound this student email. */
+export async function isStudentEmailClaimed(studentEmail: string, exceptUserId: number): Promise<boolean> {
+  const [row] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(
+      and(
+        eq(usersTable.studentEmail, studentEmail),
+        eq(usersTable.isStudentVerified, true),
+        ne(usersTable.id, exceptUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { courses, courseVersions, courseRequirements, subjectBreadth } from "@workspace/db/schema";
-import { eq, or, and, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
@@ -19,7 +19,6 @@ router.get("/planner/breadth/graph", async (req, res) => {
 
   // 1. Fetch all subjects and their breadth categories
   const brSubjects = await db.select().from(subjectBreadth);
-  const subjectToCategory = new Map(brSubjects.map(s => [s.subjectCode, s.category]));
   const brSubjectCodes = brSubjects.map(s => s.subjectCode).filter(Boolean) as string[];
 
   logger.debug({ count: brSubjectCodes.length }, "Graph API found BR subjects");

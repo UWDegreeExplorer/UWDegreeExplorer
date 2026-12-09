@@ -3,14 +3,13 @@ import { db, postsTable } from "@workspace/db";
 import { removePost } from "../application/post-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
-import { requireAuth, currentUserId, currentViewer } from "../../access/public";
+import { requireAuth, currentViewer } from "../../access/public";
 import { idParam } from "../../../shared/http/request";
 import { forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.delete("/posts/:id", requireAuth, async (req, res) => {
-  const userId = currentUserId(req);
 
   const id = idParam(req, "id", "Invalid post ID");
 

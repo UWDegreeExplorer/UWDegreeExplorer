@@ -54,9 +54,6 @@ router.get("/posts/activity", requireAuth, async (req, res) => {
 
   res.json(combined.map(item => ({
     ...item,
-    commentCount: Number(item.commentCount),
-    bookmarkCount: Number(item.bookmarkCount),
-    likeCount: Number(item.likeCount),
     isBookmarked: Boolean(item.isBookmarked),
     isLiked: Boolean(item.isLiked),
     createdAt: item.createdAt.toISOString()

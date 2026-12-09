@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
+    "noUnusedLocals": true,
     "types": [
       "node"
     ]

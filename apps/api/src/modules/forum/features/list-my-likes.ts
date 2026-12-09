@@ -3,7 +3,7 @@ import { db, likesTable, postsTable, commentsTable, usersTable } from "@workspac
 import { eq, and, desc, sql } from "drizzle-orm";
 import { listedAuthorName } from "../domain/author-display";
 import { visiblePosts, visibleComments } from "../infrastructure/visibility-filters";
-import { postEngagementCounts, postIsBookmarkedBy } from "../infrastructure/post-counters";
+import { commentLikeCount, postEngagementCounts, postIsBookmarkedBy } from "../infrastructure/post-counters";
 import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
@@ -42,7 +42,7 @@ router.get("/likes/me", requireAuth, async (req, res) => {
       authorNameSnapshot: commentsTable.authorNameSnapshot,
       createdAt: commentsTable.createdAt,
       likedAt: likesTable.createdAt,
-      likeCount: sql<number>`(SELECT count(*) FROM ${likesTable} WHERE ${likesTable.commentId} = ${commentsTable.id})`.mapWith(Number),
+      likeCount: commentLikeCount(),
       isLiked: sql<boolean>`true`,
     })
     .from(likesTable)

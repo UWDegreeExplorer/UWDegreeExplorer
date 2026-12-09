@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
-import { listSavedSchedules } from "../../schedule/public";
+import { listScheduledCourses } from "../../schedule/public";
 import { eq, sql, inArray } from "drizzle-orm";
 import { requireAuth, currentUserId } from "../../access/public";
 import { calculateCourseGradeSummary } from "../domain/grade-calculator";
@@ -26,23 +26,14 @@ router.get("/planner/grades", requireAuth, async (req, res) => {
         .where(inArray(userGradeComponents.courseGradeId, grades.map(g => g.id)))
     : [];
 
-  // Get all current schedule course codes for reference
-  const schedules = await listSavedSchedules(userId);
-  
-  const activeCourseMap = new Set();
-  schedules.forEach(s => {
-    const courses = (s.data as any[]) || [];
-    courses.forEach(c => {
-      if (c.courseCode) activeCourseMap.add(`${s.term}-${c.courseCode}`);
-    });
-  });
+  const scheduled = new Set((await listScheduledCourses(userId)).map((c) => `${c.term}-${c.courseCode}`));
 
   const gradesWithStats = grades.map(g => {
     const stats = calculateCourseGradeSummary(allComponents, g.id);
     return {
       ...g,
       ...stats,
-      isActive: activeCourseMap.has(`${g.term}-${g.courseCode}`)
+      isActive: scheduled.has(`${g.term}-${g.courseCode}`)
     };
   });
 

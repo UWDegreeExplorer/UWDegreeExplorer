@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requestVerificationCode } from "../application/verification-codes";
 import { parseBody } from "../../../shared/http/request";
 import { notFound } from "../../../shared/http/errors";
+import { normalizeEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
 
@@ -15,7 +16,7 @@ const RequestPasswordResetBody = z.object({
 router.post("/auth/reset-password/send-code", async (req, res) => {
   const input = parseBody(RequestPasswordResetBody, req, "Invalid email");
 
-  const normalizedEmail = input.email.trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(input.email);
   const [user] = await db
     .select({ id: usersTable.id })
     .from(usersTable)

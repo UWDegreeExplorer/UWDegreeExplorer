@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, userSchedules } from "@workspace/db";
-import { eq, and, not } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { requireAuth, currentUserId } from "../../access/public";
 import { notFound } from "../../../shared/http/errors";
 

@@ -6,6 +6,7 @@ import { requireAuth, currentUserId } from "../../access/public";
 import { toPublicUser } from "../domain/public-user";
 import { parseBody } from "../../../shared/http/request";
 import { HttpError, notFound } from "../../../shared/http/errors";
+import { normalizeEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
 
@@ -15,7 +16,7 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
 
   const username = input.username?.trim();
   const displayName = input.displayName?.trim();
-  const email = input.email?.trim().toLowerCase();
+  const email = input.email == null ? undefined : normalizeEmail(input.email);
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   if (!user) throw notFound("User not found");

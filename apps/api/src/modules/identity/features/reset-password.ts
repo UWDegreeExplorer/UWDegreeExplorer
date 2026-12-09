@@ -6,6 +6,7 @@ import { z } from "zod";
 import { verifyCode } from "../application/verification-codes";
 import { endAllSessions } from "../application/accounts";
 import { parseBody } from "../../../shared/http/request";
+import { normalizeEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
 
@@ -18,7 +19,7 @@ const ResetPasswordBody = z.object({
 router.post("/auth/reset-password/verify", async (req, res) => {
   const input = parseBody(ResetPasswordBody, req, "Invalid");
 
-  const normalizedEmail = input.email.trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(input.email);
   const result = await verifyCode(normalizedEmail, input.code, "reset_password");
   if (!result.success) {
     res.status(400).json({ message: result.message });
