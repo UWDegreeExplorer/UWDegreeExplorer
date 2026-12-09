@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { db, commentsTable, usersTable, postsTable } from "@workspace/db";
-import { eq, and, sql } from "drizzle-orm";
+import { db, commentsTable, usersTable } from "@workspace/db";
+import { hideCommentThread } from "../domain/comment-removal";
+import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -41,46 +42,7 @@ router.delete("/comments/:id", async (req, res) => {
     return;
   }
 
-  // Soft delete comment and all descendants recursively using CTE
-  const result = await db.execute(sql`
-    WITH RECURSIVE descendants AS (
-      SELECT id FROM ${commentsTable} WHERE id = ${commentId}
-      UNION ALL
-      SELECT c.id FROM ${commentsTable} c
-      INNER JOIN descendants d ON c.parent_id = d.id
-    )
-    UPDATE ${commentsTable}
-    SET status = 'hidden'
-    WHERE id IN (SELECT id FROM descendants)
-  `);
-
-  const deletedCount = result.rowCount;
-
-  // Update post's lastActivityAt
-  const [latestComment] = await db
-    .select({ createdAt: commentsTable.createdAt })
-    .from(commentsTable)
-    .where(
-      and(
-        eq(commentsTable.postId, comment.postId),
-        eq(commentsTable.status, "visible")
-      )
-    )
-    .orderBy(sql`${commentsTable.createdAt} DESC`)
-    .limit(1);
-
-  if (latestComment) {
-    await db
-      .update(postsTable)
-      .set({ lastActivityAt: latestComment.createdAt })
-      .where(eq(postsTable.id, comment.postId));
-  } else {
-    // Revert to post.createdAt
-    await db
-      .update(postsTable)
-      .set({ lastActivityAt: sql`${postsTable.createdAt}` })
-      .where(eq(postsTable.id, comment.postId));
-  }
+  const deletedCount = await hideCommentThread(db, comment);
 
   res.json({ ok: true, deletedCount, postId: comment.postId });
 });
