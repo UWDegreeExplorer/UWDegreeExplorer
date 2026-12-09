@@ -1,6 +1,8 @@
 import type { ComponentType, ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
+  getGetUnreadMessageCountQueryKey,
+  getGetUnreadNotificationCountQueryKey,
   useGetCurrentUser,
   useGetSectionStats,
   useGetUnreadMessageCount,
@@ -50,6 +52,9 @@ const PERSONAL_ITEMS: { key: SectionFilter; label: string; icon: Icon; unread?: 
   { key: "drafts", label: "Drafts", icon: FileEdit },
   { key: "inbox", label: "Inbox", icon: InboxIcon, unread: "notifications" },
 ];
+
+/** Unread badges notice new activity from other people, so they poll. */
+const UNREAD_POLLING = { refetchInterval: 30 * 1000 } as const;
 
 const itemTone = (active: boolean) =>
   active ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-accent hover:text-foreground";
@@ -191,8 +196,13 @@ export function SectionRail({
   const currentUser = userData?.user;
   const { data: stats } = useGetSectionStats();
   const unread = {
-    notifications: useGetUnreadNotificationCount().data?.count ?? 0,
-    messages: useGetUnreadMessageCount().data?.count ?? 0,
+    notifications:
+      useGetUnreadNotificationCount({
+        query: { queryKey: getGetUnreadNotificationCountQueryKey(), ...UNREAD_POLLING },
+      }).data?.count ?? 0,
+    messages:
+      useGetUnreadMessageCount({ query: { queryKey: getGetUnreadMessageCountQueryKey(), ...UNREAD_POLLING } }).data
+        ?.count ?? 0,
   };
   const expand = () => onToggle?.();
   const selectOrExpand = (s: SectionFilter) => (isCollapsed ? expand() : onSelect(s));
