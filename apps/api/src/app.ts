@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import api from "./modules";
 import { corsMiddleware } from "./shared/http/cors";
+import { sameOriginWrites } from "./shared/http/same-origin-writes";
 import { sessionMiddleware } from "./shared/http/session";
 import { apiLimiter, loginLimiter } from "./shared/http/rate-limit";
 import { identifyViewer } from "./modules/access/public";
@@ -12,13 +13,14 @@ app.set("trust proxy", 1);
 
 app.use(requestLogger);
 app.use(corsMiddleware);
+app.use(sameOriginWrites);
 app.use(express.json({ limit: "5mb" }));
-app.use(express.urlencoded({ extended: true }));
 app.use(sessionMiddleware);
 
 app.use(
   [
     "/api/auth/login",
+    "/api/auth/google",
     "/api/auth/register",
     "/api/auth/register/send-code",
     "/api/auth/register/verify",

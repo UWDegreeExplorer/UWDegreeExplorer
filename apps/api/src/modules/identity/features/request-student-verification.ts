@@ -1,13 +1,18 @@
 import { Router, type IRouter } from "express";
 import { SendVerificationCodeBody } from "@workspace/api-zod";
-import { db, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
 import { requestVerificationCode } from "../application/verification-codes";
 import { requireAuth, currentUserId } from "../../access/public";
 import { isUWaterlooEmail, normalizeEmail } from "../domain/student-email";
 import { parseBody } from "../../../shared/http/request";
 import { isStudentEmailClaimed } from "../application/accounts";
 import { HttpError } from "../../../shared/http/errors";
+
+declare module "express-session" {
+  interface SessionData {
+    /** The student email a verification code was last sent to. */
+    pendingStudentEmail?: string;
+  }
+}
 
 const router: IRouter = Router();
 
@@ -33,11 +38,8 @@ router.post("/auth/student-verification/send-code", requireAuth, async (req, res
     return;
   }
 
-  // Also update user's studentEmail field temporarily
-  await db
-    .update(usersTable)
-    .set({ studentEmail: email })
-    .where(eq(usersTable.id, userId));
+  // The address is only bound once the code is confirmed.
+  req.session.pendingStudentEmail = email;
 
   res.json({ message: result.message });
 });

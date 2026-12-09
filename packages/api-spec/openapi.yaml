@@ -1935,12 +1935,14 @@ components:
           type: string
     UpdateUserInput:
       type: object
+      description: >-
+        The email address cannot be changed here: it identifies the account
+        for password reset and Google sign-in, so it is only ever set after
+        the owner proves they receive mail there.
       properties:
         username:
           type: string
         displayName:
-          type: string
-        email:
           type: string
     GoogleLoginInput:
       type: object

@@ -54,10 +54,12 @@ export interface LoginInput {
   recaptchaToken: string;
 }
 
+/**
+ * The email address cannot be changed here: it identifies the account for password reset and Google sign-in, so it is only ever set after the owner proves they receive mail there.
+ */
 export interface UpdateUserInput {
   username?: string;
   displayName?: string;
-  email?: string;
 }
 
 /**

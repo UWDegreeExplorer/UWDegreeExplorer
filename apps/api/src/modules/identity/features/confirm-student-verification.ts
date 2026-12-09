@@ -12,30 +12,22 @@ const router: IRouter = Router();
 
 router.post("/auth/student-verification/verify-code", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-
-  if (!user || !user.studentEmail) throw badRequest("No pending verification found.");
-
   const input = parseBody(VerifyStudentCodeBody, req, "Invalid code format");
 
-  // Re-check uniqueness right before confirming to prevent concurrent binding races.
-  if (await isStudentEmailClaimed(user.studentEmail, userId)) throw new HttpError(409, "This student email is already bound to another account.");
+  const studentEmail = req.session.pendingStudentEmail;
+  if (!studentEmail) throw badRequest("No pending verification found.");
 
-  const result = await verifyCode(user.studentEmail, input.code, "student_verification");
-  if (!result.success) {
-    res.status(400).json({ message: result.message });
-    return;
-  }
+  // Re-check uniqueness right before confirming to prevent concurrent binding races.
+  if (await isStudentEmailClaimed(studentEmail, userId)) throw new HttpError(409, "This student email is already bound to another account.");
+
+  const result = await verifyCode(studentEmail, input.code, "student_verification");
+  if (!result.success) throw badRequest(result.message);
 
   await db
     .update(usersTable)
-    .set({ isStudentVerified: true })
+    .set({ studentEmail, isStudentVerified: true })
     .where(eq(usersTable.id, userId));
+  delete req.session.pendingStudentEmail;
 
   res.json({ message: "Successfully verified" });
 });

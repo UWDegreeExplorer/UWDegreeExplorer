@@ -100,9 +100,8 @@ export const GetCurrentUserResponse = zod.object({
  */
 export const UpdateCurrentUserBody = zod.object({
   "username": zod.string().optional(),
-  "displayName": zod.string().optional(),
-  "email": zod.string().optional()
-})
+  "displayName": zod.string().optional()
+}).describe('The email address cannot be changed here: it identifies the account for password reset and Google sign-in, so it is only ever set after the owner proves they receive mail there.')
 
 export const UpdateCurrentUserResponse = zod.object({
   "id": zod.number(),
