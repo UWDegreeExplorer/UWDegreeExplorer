@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useListMyLikes } from "@workspace/api-client-react";
 import { excerpt } from "@/lib/utils";
-import { ListPanel } from "./list/ListPanel";
+import { ListPanel } from "@/components/list/ListPanel";
 import { FeedItemList, type FeedRowItem } from "./list/FeedItemList";
 import { arrangeItems } from "./list/list-controls";
 import type { ListViewProps } from "./list/types";

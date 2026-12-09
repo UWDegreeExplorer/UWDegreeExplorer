@@ -2,14 +2,13 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.delete("/planner/workload/:term", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-  const { term } = req.params;
+router.delete("/planner/workload/:term", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const term = req.params.term as string;
 
   try {
     await db.delete(userWorkloads).where(and(eq(userWorkloads.userId, userId), eq(userWorkloads.term, term)));

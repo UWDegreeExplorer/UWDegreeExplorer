@@ -1,16 +1,13 @@
 import { Router, type IRouter } from "express";
 import { db, notificationsTable, usersTable, postsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // Get notifications
-router.get("/notifications", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.get("/notifications", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const rows = await db
     .select({

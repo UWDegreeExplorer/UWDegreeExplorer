@@ -5,17 +5,14 @@ import { eq } from "drizzle-orm";
 import { CreateCommentBody } from "@workspace/api-zod";
 import { findAccount } from "../../identity/public";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.post("/posts/:id/comments", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.post("/posts/:id/comments", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
-  const postId = parseInt(req.params.id);
+  const postId = parseInt(req.params.id as string);
   const parsed = CreateCommentBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ message: "Invalid comment data" });

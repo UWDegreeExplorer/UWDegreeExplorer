@@ -4,6 +4,7 @@ import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
 import { LoginUserBody } from "@workspace/api-zod";
 import { verifyRecaptcha } from "../infrastructure/recaptcha";
+import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();
 
@@ -54,17 +55,7 @@ router.post("/auth/login", async (req, res) => {
   }
 
   req.session.userId = user.id;
-  res.json({
-    id: user.id,
-    username: user.username,
-    displayName: user.displayName,
-    email: user.email,
-    isAdmin: user.isAdmin,
-    isStudentVerified: user.isStudentVerified,
-    studentEmail: user.studentEmail,
-    createdAt: user.createdAt,
-    status: user.status,
-  });
+  res.json(toPublicUser(user));
 });
 
 export default router;

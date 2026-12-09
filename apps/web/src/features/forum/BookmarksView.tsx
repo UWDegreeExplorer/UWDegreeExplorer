@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useListBookmarks } from "@workspace/api-client-react";
-import { ListPanel } from "./list/ListPanel";
+import { ListPanel } from "@/components/list/ListPanel";
 import { FeedItemList } from "./list/FeedItemList";
 import { arrangeItems, useListControls } from "./list/list-controls";
 import type { ListViewProps } from "./list/types";

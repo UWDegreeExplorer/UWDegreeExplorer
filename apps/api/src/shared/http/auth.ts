@@ -1,6 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-import { db, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
 
 declare module "express-session" {
   interface SessionData {
@@ -18,26 +16,22 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 }
 
 /**
- * Rejects the request unless the signed-in user is an administrator.
- * Admin status is read from the database on every request so revoking it
- * takes effect immediately.
+ * Factory for an administrator guard middleware. The caller injects the
+ * identity check so `shared/http` stays decoupled from `identity`'s tables.
  */
-export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-  const [user] = await db
-    .select({ isAdmin: usersTable.isAdmin, status: usersTable.status })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-  if (!user?.isAdmin || user.status === "blocked") {
-    res.status(403).json({ message: "Administrator access required" });
-    return;
-  }
-  next();
+export function createRequireAdmin(isActiveAdmin: (userId: number) => Promise<boolean>) {
+  return async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const userId = req.session.userId;
+    if (!userId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    if (!(await isActiveAdmin(userId))) {
+      res.status(403).json({ message: "Administrator access required" });
+      return;
+    }
+    next();
+  };
 }
 
 /** The signed-in user's id. Only call behind `requireAuth`. */

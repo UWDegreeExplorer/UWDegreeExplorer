@@ -56,11 +56,20 @@ describe("module boundaries", () => {
     expect(violations).toEqual([]);
   });
 
-  it("shared/ does not depend on modules", () => {
-    const violations = files
-      .filter((f) => f.startsWith(path.join(SRC, "shared") + path.sep))
-      .flatMap((file) => relativeImports(file).filter((t) => moduleOf(t)).map((t) => `${rel(file)} -> ${rel(t)}`));
-    expect(violations).toEqual([]);
+  it("shared/ does not depend on modules or module tables", () => {
+    const sharedFiles = files.filter((f) => f.startsWith(path.join(SRC, "shared") + path.sep));
+    const modViolations = sharedFiles.flatMap((file) =>
+      relativeImports(file).filter((t) => moduleOf(t)).map((t) => `${rel(file)} -> ${rel(t)}`),
+    );
+    const tableViolations = sharedFiles.flatMap((file) => {
+      const src = fs.readFileSync(file, "utf8");
+      const matches = [...src.matchAll(/import\s+\{([^}]+)\}\s+from\s+["']@workspace\/db(?:\/schema)?["']/g)];
+      return matches
+        .flatMap((m) => m[1].split(",").map((s) => s.trim()))
+        .filter((sym) => /Table$/.test(sym))
+        .map((sym) => `${rel(file)} -> @workspace/db:${sym}`);
+    });
+    expect([...modViolations, ...tableViolations]).toEqual([]);
   });
 
   it("slices do not import other slices", () => {

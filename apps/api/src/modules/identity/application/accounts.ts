@@ -27,3 +27,21 @@ export async function isAdministrator(userId: number): Promise<boolean> {
   const [user] = await db.select({ isAdmin: usersTable.isAdmin }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   return user?.isAdmin ?? false;
 }
+
+export async function isActiveAdministrator(userId: number): Promise<boolean> {
+  const [user] = await db
+    .select({ isAdmin: usersTable.isAdmin, status: usersTable.status })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  return Boolean(user?.isAdmin && user.status !== "blocked");
+}
+
+export async function isAccountBlocked(userId: number): Promise<boolean> {
+  const [user] = await db
+    .select({ status: usersTable.status })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  return user?.status === "blocked";
+}

@@ -4,17 +4,14 @@ import { removePost } from "../application/post-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
 import { isAdministrator } from "../../identity/public";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.delete("/posts/:id", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+router.delete("/posts/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
-  const id = parseInt(req.params.id);
+  const id = parseInt(req.params.id as string);
   const [post] = await db
     .select()
     .from(postsTable)

@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
 import { eq, and, not } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
@@ -9,14 +10,9 @@ const router: IRouter = Router();
  * GET /schedules/:term
  * Returns the full JSON payload of a saved schedule for a specific term.
  */
-router.get("/planner/schedules/:term", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-
-  const { term } = req.params;
+router.get("/planner/schedules/:term", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const term = req.params.term as string;
 
   try {
     const [schedule] = await db

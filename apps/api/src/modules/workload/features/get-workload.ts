@@ -2,18 +2,19 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.get("/planner/workload/:term", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.get("/planner/workload/:term", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const term = req.params.term as string;
 
   try {
     const [result] = await db
       .select()
       .from(userWorkloads)
-      .where(and(eq(userWorkloads.userId, userId), eq(userWorkloads.term, req.params.term)))
+      .where(and(eq(userWorkloads.userId, userId), eq(userWorkloads.term, term)))
       .limit(1);
     if (!result) return res.status(404).json({ error: "Not found" });
     return res.json(result);

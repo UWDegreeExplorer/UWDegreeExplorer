@@ -5,6 +5,8 @@
 export {
   findAccount,
   isAdministrator,
+  isActiveAdministrator,
+  isAccountBlocked,
   setAccountStatus,
   endAllSessions,
   type AccountStatus,

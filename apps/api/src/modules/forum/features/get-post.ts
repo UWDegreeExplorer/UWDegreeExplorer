@@ -4,6 +4,7 @@ import { eq, sql, and } from "drizzle-orm";
 import { snapshotAuthorName } from "../domain/author-display";
 import { canViewPost } from "../domain/content-visibility";
 import { visibleComments } from "../infrastructure/visibility-filters";
+import { postBookmarkCount, postLikeCount } from "../infrastructure/post-counters";
 import { isAdministrator } from "../../identity/public";
 
 const router: IRouter = Router();
@@ -75,9 +76,9 @@ router.get("/posts/:id", async (req, res) => {
   const userId = req.session.userId;
   const [data] = await db
     .select({
-      bookmarkCount: sql<number>`CAST((SELECT COUNT(*) FROM ${bookmarksTable} WHERE post_id = ${postsTable.id}) AS INTEGER)`,
+      bookmarkCount: postBookmarkCount(),
       isBookmarked: sql<boolean>`CASE WHEN ${bookmarksTable.id} IS NOT NULL THEN TRUE ELSE FALSE END`,
-      likeCount: sql<number>`CAST((SELECT COUNT(*) FROM ${likesTable} WHERE post_id = ${postsTable.id}) AS INTEGER)`,
+      likeCount: postLikeCount(),
       isLiked: sql<boolean>`CASE WHEN ${likesTable.id} IS NOT NULL THEN TRUE ELSE FALSE END`,
     })
     .from(postsTable)

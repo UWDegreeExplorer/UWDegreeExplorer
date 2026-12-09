@@ -9,7 +9,8 @@
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./apps/**\" --filter \"./scripts\" --if-present run typecheck",
     "check:boundaries": "pnpm --filter @workspace/api-server exec vitest run test/architecture.test.ts && pnpm --filter @workspace/forum run check:boundaries",
-    "check": "pnpm run typecheck && pnpm run check:boundaries"
+    "check": "pnpm run typecheck && pnpm run check:boundaries",
+    "test": "pnpm --filter @workspace/planner-engine test && pnpm --filter @workspace/api-server test"
   },
   "private": true,
   "packageManager": "pnpm@10.29.3",

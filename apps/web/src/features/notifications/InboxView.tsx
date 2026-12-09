@@ -5,7 +5,8 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { ListPanel, EmptyState } from "@/features/forum";
+import { ListPanel } from "@/components/list/ListPanel";
+import { EmptyState } from "@/components/list/EmptyState";
 import { NotificationItem } from "./NotificationItem";
 
 /** The notification inbox. */

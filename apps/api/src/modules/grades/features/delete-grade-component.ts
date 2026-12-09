@@ -3,15 +3,14 @@ import { db } from "@workspace/db";
 import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 5. Delete a grade component
-router.delete("/planner/grades/components/:id", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-  const { id } = req.params;
+router.delete("/planner/grades/components/:id", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const id = req.params.id as string;
 
   try {
     // Verify ownership via join or subquery

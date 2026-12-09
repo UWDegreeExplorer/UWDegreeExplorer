@@ -2,16 +2,13 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { draftsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { requireAuth, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // Delete a draft
-router.delete("/drafts/:id", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) {
-    res.status(401).json({ message: "Not logged in" });
-    return;
-  }
+router.delete("/drafts/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
 
   const id = Number(req.params.id);
   const deleted = await db

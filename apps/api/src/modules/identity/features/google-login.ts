@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq, or } from "drizzle-orm";
 import { GoogleLoginBody } from "@workspace/api-zod";
+import { toPublicUser } from "../domain/public-user";
 
 const router: IRouter = Router();
 
@@ -77,18 +78,7 @@ router.post("/auth/google", async (req, res) => {
     }
 
     req.session.userId = user.id;
-    res.json({
-      id: user.id,
-      username: user.username,
-      displayName: user.displayName,
-      email: user.email,
-      isAdmin: user.isAdmin,
-      isStudentVerified: user.isStudentVerified,
-      studentEmail: user.studentEmail,
-      createdAt: user.createdAt,
-      avatarUrl: picture || user.avatarUrl || null,
-      status: user.status,
-    });
+    res.json(toPublicUser(user, { avatarUrl: picture || user.avatarUrl || null }));
   } catch (error) {
     res.status(401).json({ message: "Google auth failed" });
   }

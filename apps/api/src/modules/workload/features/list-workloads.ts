@@ -2,12 +2,12 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userWorkloads } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
-router.get("/planner/workload", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+router.get("/planner/workload", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
 
   try {
     const results = await db

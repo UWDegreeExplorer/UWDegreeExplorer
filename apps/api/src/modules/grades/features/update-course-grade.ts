@@ -3,15 +3,14 @@ import { db } from "@workspace/db";
 import { userCourseGrades } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
 
 const router: IRouter = Router();
 
 // 7. Update course settings (e.g. targetGrade)
-router.patch("/planner/grades/course/:id", async (req, res) => {
-  const userId = req.session.userId;
-  if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-  const { id } = req.params;
+router.patch("/planner/grades/course/:id", requireAuthJson, async (req, res) => {
+  const userId = currentUserId(req);
+  const id = req.params.id as string;
   const { targetGrade } = req.body;
 
   try {

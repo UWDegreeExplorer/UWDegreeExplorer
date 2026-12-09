@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, conversationParticipantsTable, connectRequestsTable } from "@workspace/db";
+import { db, connectRequestsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
-import { eq, and, aliasedTable } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { findOrCreateDirectConversation } from "../application/conversations";
 
 const router: IRouter = Router();
 
@@ -34,30 +35,7 @@ router.post("/dm/connect-requests/:id/accept", async (req, res) => {
       .where(eq(connectRequestsTable.id, id));
 
     // 2. Create/Get conversation
-    const p1 = aliasedTable(conversationParticipantsTable, "p1");
-    const p2 = aliasedTable(conversationParticipantsTable, "p2");
-    
-    const [existingConv] = await tx
-      .select({ id: p1.conversationId })
-      .from(p1)
-      .innerJoin(p2, eq(p1.conversationId, p2.conversationId))
-      .where(and(eq(p1.userId, request.requesterId), eq(p2.userId, userId)))
-      .limit(1);
-
-    let convId = existingConv?.id;
-
-    if (!convId) {
-      const [newConv] = await tx
-        .insert(conversationsTable)
-        .values({})
-        .returning({ id: conversationsTable.id });
-      
-      await tx.insert(conversationParticipantsTable).values([
-        { conversationId: newConv.id, userId: request.requesterId },
-        { conversationId: newConv.id, userId: userId },
-      ]);
-      convId = newConv.id;
-    }
+    const { id: convId } = await findOrCreateDirectConversation(tx, request.requesterId, userId);
 
     // 3. Update request with conversationId
     await tx

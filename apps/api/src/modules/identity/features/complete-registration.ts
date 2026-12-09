@@ -3,6 +3,8 @@ import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { verifyCode } from "../application/verification-codes";
 import { emailVerificationsTable } from "@workspace/db";
+import { toPublicUser } from "../domain/public-user";
+import { isUWaterlooEmail } from "../domain/student-email";
 
 const router: IRouter = Router();
 
@@ -13,8 +15,7 @@ router.post("/auth/register/verify", async (req, res) => {
   if (!result.success || !result.pendingUserData) return;
 
   const { username, displayName, password: passwordHash } = result.pendingUserData;
-  const allowedDomains = ["@uwaterloo.ca", "@edu.uwaterloo.ca"];
-  const isUWaterloo = allowedDomains.some(domain => email.endsWith(domain));
+  const isUWaterloo = isUWaterlooEmail(email);
 
   const [user] = await db.insert(usersTable).values({
     username, displayName, email, passwordHash,
@@ -24,16 +25,7 @@ router.post("/auth/register/verify", async (req, res) => {
 
   await db.delete(emailVerificationsTable).where(eq(emailVerificationsTable.email, email));
   req.session.userId = user.id;
-  res.json({
-    id: user.id,
-    username: user.username,
-    displayName: user.displayName,
-    email: user.email,
-    isAdmin: user.isAdmin,
-    isStudentVerified: user.isStudentVerified,
-    studentEmail: user.studentEmail,
-    createdAt: user.createdAt,
-  });
+  res.json(toPublicUser(user));
 });
 
 export default router;
