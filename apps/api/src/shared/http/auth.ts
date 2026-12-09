@@ -51,3 +51,15 @@ export function publicAuthorName(opts: { isAnonymous: boolean; realName: string 
   if (opts.isAnonymous || !opts.realName) return "Anonymous";
   return opts.realName;
 }
+
+/**
+ * Same as `requireAuth`, but answers with `{ error }` — the response shape
+ * used by the planner/degree endpoints.
+ */
+export function requireAuthJson(req: Request, res: Response, next: NextFunction): void {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  next();
+}

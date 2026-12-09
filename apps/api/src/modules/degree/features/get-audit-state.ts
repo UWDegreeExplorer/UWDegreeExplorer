@@ -1,27 +1,17 @@
 import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
-import { db } from "@workspace/db";
-import { userAuditStates } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { degreeDeps } from "../application";
 
 const router: IRouter = Router();
 
-/**
- * GET /audit/state
- * Retrieves the user's saved audit state
- */
-router.get("/planner/audit/state", async (req: any, res) => {
-  if (!req.session.userId) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  
+/** GET /planner/audit/state — the signed-in user's saved audit inputs. */
+router.get("/planner/audit/state", requireAuthJson, async (req, res) => {
   try {
-    const [state] = await db.select().from(userAuditStates).where(eq(userAuditStates.userId, req.session.userId)).limit(1);
-    return res.json({ state: state || null });
+    res.json({ state: await degreeDeps.auditStates.load(currentUserId(req)) });
   } catch (error) {
     logger.error({ error }, "Failed to load audit state");
-    return res.status(500).json({ error: "Failed to load audit state" });
+    res.status(500).json({ error: "Failed to load audit state" });
   }
 });
 

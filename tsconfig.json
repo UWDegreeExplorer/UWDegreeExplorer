@@ -7,6 +7,9 @@
       "path": "./packages/db"
     },
     {
+      "path": "./packages/planner-engine"
+    },
+    {
       "path": "./packages/api-client-react"
     },
     {
