@@ -27,10 +27,12 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install PostgreSQL 16 binaries for throwaway test DB
+      - name: Install PostgreSQL binaries for throwaway test DB
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-16
+          sudo apt-get install -y postgresql
+          PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)"
+          echo "PG_BIN=${PG_BIN}" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -40,5 +42,3 @@ jobs:
 
       - name: Run tests
         run: pnpm run test
-        env:
-          PG_BIN: /usr/lib/postgresql/16/bin
