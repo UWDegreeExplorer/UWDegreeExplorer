@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
-import { 
-  useGetPost, 
-  getGetPostQueryKey,
-  useHidePost,
-  useRestorePost,
-  useDeletePost,
-  useDeleteComment,
-  getListPostsQueryKey,
-  getGetStatsOverviewQueryKey
-} from "@workspace/admin-api-client";
+import {
+  useAdminGetPost,
+  getAdminGetPostQueryKey,
+  useAdminHidePost,
+  useAdminRestorePost,
+  useAdminDeletePost,
+  getAdminListPostsQueryKey,
+  getAdminGetStatsOverviewQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { ArrowLeft, Flag, Ghost, MessageSquare, ThumbsUp, Trash2, EyeOff, Eye } from "lucide-react";
@@ -20,16 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { StatusBadge, SectionBadge } from "@/components/status-badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog, DeleteCommentDialog } from "@/components/confirm-dialog";
 import { Separator } from "@/components/ui/separator";
 
 export default function PostDetail() {
@@ -39,14 +29,13 @@ export default function PostDetail() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteCommentId, setDeleteCommentId] = useState<number | null>(null);
 
-  const { data, isLoading } = useGetPost(id!, {
-    query: { enabled: !!id, queryKey: getGetPostQueryKey(id!) }
+  const { data, isLoading } = useAdminGetPost(id!, {
+    query: { enabled: !!id, queryKey: getAdminGetPostQueryKey(id!) }
   });
 
-  const hideMutation = useHidePost();
-  const restoreMutation = useRestorePost();
-  const deleteMutation = useDeletePost();
-  const deleteCommentMutation = useDeleteComment();
+  const hideMutation = useAdminHidePost();
+  const restoreMutation = useAdminRestorePost();
+  const deleteMutation = useAdminDeletePost();
 
   const handleHide = () => {
     if (!id) return;
@@ -54,11 +43,11 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: (updatedPost) => {
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) => 
             old ? { ...old, post: updatedPost } : old
           );
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post hidden successfully");
         },
         onError: () => toast.error("Failed to hide post")
@@ -72,11 +61,11 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: (updatedPost) => {
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => 
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) => 
             old ? { ...old, post: updatedPost } : old
           );
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post restored successfully");
         },
         onError: () => toast.error("Failed to restore post")
@@ -90,38 +79,12 @@ export default function PostDetail() {
       { id: id! },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsOverviewQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminListPostsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getAdminGetStatsOverviewQueryKey() });
           toast.success("Post deleted permanently");
           setLocation("/posts");
         },
         onError: () => toast.error("Failed to delete post")
-      }
-    );
-  };
-
-  const handleDeleteComment = () => {
-    if (!deleteCommentId || !id) return;
-    deleteCommentMutation.mutate(
-      { id: String(deleteCommentId) },
-      {
-        onSuccess: () => {
-          // Remove comment from local cache
-          queryClient.setQueryData(getGetPostQueryKey(id!), (old: any) => {
-            if (!old) return old;
-            return {
-              ...old,
-              post: { ...old.post, commentCount: old.post.commentCount - 1 },
-              comments: old.comments.filter((c: any) => c.id !== deleteCommentId)
-            };
-          });
-          setDeleteCommentId(null);
-          toast.success("Comment deleted");
-        },
-        onError: () => {
-          toast.error("Failed to delete comment");
-          setDeleteCommentId(null);
-        }
       }
     );
   };
@@ -302,40 +265,31 @@ export default function PostDetail() {
       </div>
 
       {/* Delete Post Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Post</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to permanently delete this post? This action cannot be undone and all associated comments will be removed.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete Permanently
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete Post"
+        description="Are you sure you want to permanently delete this post? This action cannot be undone and all associated comments will be removed."
+        confirmLabel="Delete Permanently"
+        onConfirm={handleDelete}
+      />
 
       {/* Delete Comment Dialog */}
-      <AlertDialog open={!!deleteCommentId} onOpenChange={(open) => !open && setDeleteCommentId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Comment</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this comment? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteComment} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete Comment
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteCommentDialog
+        commentId={deleteCommentId}
+        onClose={() => setDeleteCommentId(null)}
+        onDeleted={(commentId) =>
+          queryClient.setQueryData(getAdminGetPostQueryKey(id!), (old: any) =>
+            old
+              ? {
+                  ...old,
+                  post: { ...old.post, commentCount: old.post.commentCount - 1 },
+                  comments: old.comments.filter((c: any) => c.id !== commentId),
+                }
+              : old,
+          )
+        }
+      />
     </div>
   );
 }

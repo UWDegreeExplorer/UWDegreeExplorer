@@ -1,5 +1,5 @@
 import { db, usersTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 
 export type AccountStatus = "active" | "blocked";
 
@@ -23,25 +23,38 @@ export async function endAllSessions(userId: number): Promise<void> {
   await db.execute(sql`DELETE FROM "session" WHERE (sess->>'userId')::int = ${userId}`);
 }
 
-export async function isAdministrator(userId: number): Promise<boolean> {
-  const [user] = await db.select({ isAdmin: usersTable.isAdmin }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-  return user?.isAdmin ?? false;
-}
-
-export async function isActiveAdministrator(userId: number): Promise<boolean> {
+/** Role and standing of an account, for access decisions; null if it does not exist. */
+export async function findAccountStanding(userId: number): Promise<{ isAdmin: boolean; status: string } | null> {
   const [user] = await db
     .select({ isAdmin: usersTable.isAdmin, status: usersTable.status })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
-  return Boolean(user?.isAdmin && user.status !== "blocked");
+  return user ?? null;
 }
 
-export async function isAccountBlocked(userId: number): Promise<boolean> {
-  const [user] = await db
-    .select({ status: usersTable.status })
+/** Whether another account already uses this username or email. */
+export async function isUsernameOrEmailTaken(username: string, email: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: usersTable.id })
     .from(usersTable)
-    .where(eq(usersTable.id, userId))
+    .where(or(eq(usersTable.username, username), eq(usersTable.email, email)))
     .limit(1);
-  return user?.status === "blocked";
+  return Boolean(row);
+}
+
+/** Whether a verified account other than `exceptUserId` has bound this student email. */
+export async function isStudentEmailClaimed(studentEmail: string, exceptUserId: number): Promise<boolean> {
+  const [row] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(
+      and(
+        eq(usersTable.studentEmail, studentEmail),
+        eq(usersTable.isStudentVerified, true),
+        ne(usersTable.id, exceptUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

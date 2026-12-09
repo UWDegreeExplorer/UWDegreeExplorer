@@ -6,6 +6,7 @@ import { authorSummary, flaggedCommentIds, openReportCounts } from "./common";
 export interface CommentQuery {
   search?: string;
   postId?: number;
+  authorId?: number;
   status?: "all" | "visible" | "hidden" | "flagged";
   limit?: number;
   offset?: number;
@@ -15,6 +16,7 @@ export async function listComments(q: CommentQuery) {
   const filters: SQL[] = [];
   if (q.search?.trim()) filters.push(ilike(commentsTable.body, `%${q.search.trim()}%`));
   if (q.postId) filters.push(eq(commentsTable.postId, q.postId));
+  if (q.authorId) filters.push(eq(commentsTable.authorId, q.authorId));
   if (q.status === "hidden") filters.push(eq(commentsTable.status, "hidden"));
   if (q.status === "visible") filters.push(and(eq(commentsTable.status, "visible"), sql`${commentsTable.id} NOT IN ${flaggedCommentIds}`)!);
   if (q.status === "flagged") filters.push(and(eq(commentsTable.status, "visible"), sql`${commentsTable.id} IN ${flaggedCommentIds}`)!);

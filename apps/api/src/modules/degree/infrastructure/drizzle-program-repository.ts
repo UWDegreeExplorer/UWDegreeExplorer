@@ -1,7 +1,7 @@
 import { db } from "@workspace/db";
 import { degreeRequirements } from "@workspace/db/schema";
 import { eq, inArray } from "drizzle-orm";
-import type { Program } from "@workspace/planner-engine/degree-audit";
+import type { Program } from "@workspace/degree-engine/degree-audit";
 import type { ProgramRepository } from "../domain/ports";
 
 const toProgram = (row: typeof degreeRequirements.$inferSelect): Program => ({

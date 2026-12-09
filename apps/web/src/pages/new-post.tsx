@@ -1,23 +1,11 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useLocation } from "wouter";
-import {
-  useGetCurrentUser,
-  useCreatePost,
-  getListPostsQueryKey,
-  getGetSectionStatsQueryKey,
-  getGetRecentActivityQueryKey,
-  Section,
-  useSaveDraft,
-  deleteDraft,
-  getListDraftsQueryKey,
-  useListDrafts,
-  type DraftInput,
-} from "@workspace/api-client-react";
+import { useGetCurrentUser, useCreatePost, getListPostsQueryKey, getGetSectionStatsQueryKey, getGetRecentActivityQueryKey, useSaveDraft, deleteDraft, getListDraftsQueryKey, useListDrafts, type DraftInput } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2, Info, FileEdit } from "lucide-react";
+import { ArrowLeft, Loader2, FileEdit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,16 +13,11 @@ import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { SECTION_KEYS, SECTION_LABELS, type ForumSection } from "@workspace/forum-sections";
 
-const SECTION_LABELS: Record<string, string> = {
-  carpool: "Carpool",
-  academic: "Academic",
-  roommate: "Find Roommate",
-  other: "Other"
-};
 
 const postSchema = z.object({
-  section: z.enum(["carpool", "academic", "roommate", "other"] as const, {
+  section: z.enum(SECTION_KEYS as [ForumSection, ...ForumSection[]], {
     required_error: "Please select a section",
   }),
   title: z.string().min(1, "Title is required").max(200, "Title is too long"),

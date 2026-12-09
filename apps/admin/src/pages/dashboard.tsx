@@ -1,10 +1,9 @@
-import { useGetStatsOverview, useGetDailyStats, useGetSectionStats, useListActivity } from "@workspace/admin-api-client";
+import { useAdminGetStatsOverview, useAdminGetDailyStats, useAdminListActivity } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, FileText, AlertTriangle, MessageSquare, TrendingUp } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { format, parseISO } from "date-fns";
-import { SectionBadge } from "@/components/status-badge";
 
 function StatCard({ title, value, description, icon: Icon, loading }: any) {
   return (
@@ -30,10 +29,9 @@ function StatCard({ title, value, description, icon: Icon, loading }: any) {
 }
 
 export default function Dashboard() {
-  const { data: stats, isLoading: statsLoading } = useGetStatsOverview();
-  const { data: dailyStats, isLoading: dailyLoading } = useGetDailyStats();
-  const { data: sectionStats, isLoading: sectionLoading } = useGetSectionStats();
-  const { data: activity, isLoading: activityLoading } = useListActivity({ limit: 10 });
+  const { data: stats, isLoading: statsLoading } = useAdminGetStatsOverview();
+  const { data: dailyStats, isLoading: dailyLoading } = useAdminGetDailyStats();
+  const { data: activity, isLoading: activityLoading } = useAdminListActivity({ limit: 10 });
 
   return (
     <div className="space-y-6">

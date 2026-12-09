@@ -4,16 +4,16 @@
   "files": [],
   "references": [
     {
+      "path": "./packages/forum-sections"
+    },
+    {
       "path": "./packages/db"
     },
     {
-      "path": "./packages/planner-engine"
+      "path": "./packages/degree-engine"
     },
     {
       "path": "./packages/api-client-react"
-    },
-    {
-      "path": "./packages/admin-api-client"
     },
     {
       "path": "./packages/api-zod"

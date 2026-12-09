@@ -3,20 +3,16 @@ import { db, commentsTable } from "@workspace/db";
 import { hideCommentThread } from "../application/comment-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
-import { isAdministrator } from "../../identity/public";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentViewer } from "../../access/public";
+import { idParam } from "../../../shared/http/request";
+import { forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 // Delete a comment
 router.delete("/comments/:id", requireAuth, async (req, res) => {
-  const userId = currentUserId(req);
 
-  const commentId = parseInt(req.params.id as string);
-  if (isNaN(commentId)) {
-    res.status(400).json({ message: "Invalid comment ID" });
-    return;
-  }
+  const commentId = idParam(req, "id", "Invalid comment ID");
 
   const [comment] = await db
     .select()
@@ -24,15 +20,9 @@ router.delete("/comments/:id", requireAuth, async (req, res) => {
     .where(eq(commentsTable.id, commentId))
     .limit(1);
 
-  if (!comment || comment.status === "hidden") {
-    res.status(404).json({ message: "Comment not found" });
-    return;
-  }
+  if (!comment || comment.status === "hidden") throw notFound("Comment not found");
 
-  if (!canRemoveContent(comment, { id: userId, isAdmin: await isAdministrator(userId) })) {
-    res.status(403).json({ message: "Forbidden" });
-    return;
-  }
+  if (!canRemoveContent(comment, currentViewer(req))) throw forbidden("Forbidden");
 
   const deletedCount = await db.transaction((tx) => hideCommentThread(tx, comment));
 

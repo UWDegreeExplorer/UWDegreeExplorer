@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
+    "noUnusedLocals": true,
     "types": [
       "node"
     ]
@@ -12,7 +13,10 @@
   ],
   "references": [
     {
-      "path": "../../packages/planner-engine"
+      "path": "../../packages/forum-sections"
+    },
+    {
+      "path": "../../packages/degree-engine"
     },
     {
       "path": "../../packages/db"

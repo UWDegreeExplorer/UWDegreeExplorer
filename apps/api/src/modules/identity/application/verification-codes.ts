@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { sendVerificationEmail } from "../../../shared/infrastructure/email";
 import { logger } from "../../../shared/infrastructure/logger";
 import { MAX_VERIFICATION_ATTEMPTS } from "../domain/auth-policy";
+import { normalizeEmail } from "../domain/student-email";
 
 export type VerificationPurpose = "register" | "reset_password" | "student_verification";
 
@@ -19,7 +20,7 @@ export async function requestVerificationCode(
   purpose: VerificationPurpose,
   pendingUserData?: unknown,
 ): Promise<{ success: boolean; message: string }> {
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
   const now = new Date();
   const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000);
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
@@ -100,7 +101,7 @@ export async function verifyCode(
   code: string,
   purpose: VerificationPurpose,
 ): Promise<{ success: boolean; message: string; pendingUserData?: any }> {
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
   const [attempt] = await db
     .select()
     .from(emailVerificationsTable)

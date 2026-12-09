@@ -100,9 +100,8 @@ export const GetCurrentUserResponse = zod.object({
  */
 export const UpdateCurrentUserBody = zod.object({
   "username": zod.string().optional(),
-  "displayName": zod.string().optional(),
-  "email": zod.string().optional()
-})
+  "displayName": zod.string().optional()
+}).describe('The email address cannot be changed here: it identifies the account for password reset and Google sign-in, so it is only ever set after the owner proves they receive mail there.')
 
 export const UpdateCurrentUserResponse = zod.object({
   "id": zod.number(),
@@ -127,15 +126,15 @@ export const DeleteAccountResponse = zod.object({
 /**
  * @summary Log in or register with Google access token
  */
+
 export const googleLoginBodyPasswordMin = 6;
 
 
 
 export const GoogleLoginBody = zod.object({
-  "accessToken": zod.string(),
-  "password": zod.string().min(googleLoginBodyPasswordMin).optional(),
-  "recaptchaToken": zod.string().optional()
-})
+  "credential": zod.string().min(1).optional(),
+  "password": zod.string().min(googleLoginBodyPasswordMin).optional()
+}).describe('Send `credential` (the Google ID token) to sign in. When the account does not exist yet the response asks for a password; send `password` alone in a second request to create the account.')
 
 export const GoogleLoginResponse = zod.union([zod.object({
   "id": zod.number(),
@@ -157,7 +156,7 @@ export const GoogleLoginResponse = zod.union([zod.object({
  * @summary Send a verification code to a uwaterloo.ca email
  */
 export const SendVerificationCodeBody = zod.object({
-  "email": zod.string()
+  "email": zod.string().email()
 })
 
 export const SendVerificationCodeResponse = zod.object({
@@ -168,8 +167,13 @@ export const SendVerificationCodeResponse = zod.object({
 /**
  * @summary Verify the code sent to the email
  */
+export const verifyStudentCodeBodyCodeMin = 6;
+export const verifyStudentCodeBodyCodeMax = 6;
+
+
+
 export const VerifyStudentCodeBody = zod.object({
-  "code": zod.string()
+  "code": zod.string().min(verifyStudentCodeBodyCodeMin).max(verifyStudentCodeBodyCodeMax)
 })
 
 export const VerifyStudentCodeResponse = zod.object({
@@ -379,12 +383,13 @@ export const GetRecentActivityResponseItem = zod.object({
 export const GetRecentActivityResponse = zod.array(GetRecentActivityResponseItem)
 
 
+export const changePasswordBodyCurrentPasswordDefault = ``;
 export const changePasswordBodyNewPasswordMin = 6;
 
 
 
 export const ChangePasswordBody = zod.object({
-  "currentPassword": zod.string(),
+  "currentPassword": zod.string().default(changePasswordBodyCurrentPasswordDefault),
   "newPassword": zod.string().min(changePasswordBodyNewPasswordMin)
 })
 
@@ -419,9 +424,14 @@ export const RequestRegistrationCodeResponse = zod.object({
 })
 
 
+
+
+export const completeRegistrationBodyCodeRegExp = new RegExp('\\S');
+
+
 export const CompleteRegistrationBody = zod.object({
-  "email": zod.string(),
-  "code": zod.string()
+  "email": zod.string().email(),
+  "code": zod.string().min(1).regex(completeRegistrationBodyCodeRegExp)
 })
 
 export const CompleteRegistrationResponse = zod.object({
@@ -437,7 +447,7 @@ export const CompleteRegistrationResponse = zod.object({
 
 
 export const RequestPasswordResetBody = zod.object({
-  "email": zod.string()
+  "email": zod.string().email()
 })
 
 export const RequestPasswordResetResponse = zod.object({
@@ -445,13 +455,16 @@ export const RequestPasswordResetResponse = zod.object({
 })
 
 
+
+
+export const resetPasswordBodyCodeRegExp = new RegExp('\\S');
 export const resetPasswordBodyNewPasswordMin = 6;
 
 
 
 export const ResetPasswordBody = zod.object({
-  "email": zod.string(),
-  "code": zod.string(),
+  "email": zod.string().email(),
+  "code": zod.string().min(1).regex(resetPasswordBodyCodeRegExp),
   "newPassword": zod.string().min(resetPasswordBodyNewPasswordMin)
 })
 
@@ -555,13 +568,18 @@ export const ListDraftsResponse = zod.array(ListDraftsResponseItem)
 /**
  * @summary Create a draft, or update it when `id` is given
  */
+
+
+
+
+
 export const SaveDraftBody = zod.object({
-  "id": zod.number().optional(),
+  "id": zod.number().min(1).optional(),
   "title": zod.string().optional(),
   "body": zod.string().optional(),
   "section": zod.string().optional(),
-  "postId": zod.number().nullish(),
-  "parentId": zod.number().nullish(),
+  "postId": zod.number().min(1).nullish(),
+  "parentId": zod.number().min(1).nullish(),
   "isAnonymous": zod.boolean().optional()
 })
 
@@ -704,8 +722,14 @@ export const SendMessageParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const sendMessageBodyBodyMax = 2000;
+
+
+export const sendMessageBodyBodyRegExp = new RegExp('\\S');
+
+
 export const SendMessageBody = zod.object({
-  "body": zod.string()
+  "body": zod.string().min(1).max(sendMessageBodyBodyMax).regex(sendMessageBodyBodyRegExp)
 })
 
 
@@ -787,9 +811,14 @@ export const GetProgramRulesResponse = zod.object({
 })
 
 
+
+
+
+
+
 export const RunAuditBody = zod.object({
-  "programSlugs": zod.array(zod.string()),
-  "transcriptText": zod.string(),
+  "programSlugs": zod.array(zod.string().min(1)).min(1),
+  "transcriptText": zod.string().min(1),
   "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
   "options": zod.record(zod.string(), zod.unknown()).optional()
 })
@@ -823,10 +852,15 @@ export const RunAuditResponse = zod.object({
 })
 
 
+
+
+
+
+
 export const GetAuditStateResponse = zod.object({
   "state": zod.union([zod.object({
-  "programSlugs": zod.array(zod.string()),
-  "transcriptText": zod.string(),
+  "programSlugs": zod.array(zod.string().min(1)).min(1),
+  "transcriptText": zod.string().min(1),
   "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
   "options": zod.record(zod.string(), zod.unknown()).optional()
 }).and(zod.object({
@@ -836,12 +870,17 @@ export const GetAuditStateResponse = zod.object({
 })
 
 
+export const saveAuditStateBodyProgramSlugsDefault = [];
+export const saveAuditStateBodyTranscriptTextDefault = ``;
+export const saveAuditStateBodyAssignmentsDefault = {  };
+export const saveAuditStateBodyOptionsDefault = {  };
+
 export const SaveAuditStateBody = zod.object({
-  "programSlugs": zod.array(zod.string()),
-  "transcriptText": zod.string(),
-  "assignments": zod.record(zod.string(), zod.array(zod.string())).optional(),
-  "options": zod.record(zod.string(), zod.unknown()).optional()
-})
+  "programSlugs": zod.array(zod.string()).default(saveAuditStateBodyProgramSlugsDefault),
+  "transcriptText": zod.string().default(saveAuditStateBodyTranscriptTextDefault),
+  "assignments": zod.record(zod.string(), zod.array(zod.string())).default(saveAuditStateBodyAssignmentsDefault),
+  "options": zod.record(zod.string(), zod.unknown()).default(saveAuditStateBodyOptionsDefault)
+}).describe('A degree audit draft; every field may be left out.')
 
 export const SaveAuditStateResponse = zod.object({
   "success": zod.boolean()
@@ -913,8 +952,11 @@ export const GetBreadthGraphResponse = zod.object({
 })
 
 
+
+
+
 export const ParseScheduleBody = zod.object({
-  "text": zod.string()
+  "text": zod.string().min(1)
 })
 
 export const ParseScheduleResponse = zod.object({
@@ -1225,14 +1267,28 @@ export const GetCourseGradeResponse = zod.object({
 /**
  * @summary Create a component, or update it when `id` is given
  */
+
+
+
+
+
+export const saveGradeComponentBodyNameRegExp = new RegExp('\\S');
+export const saveGradeComponentBodyWeightMin = 0;
+export const saveGradeComponentBodyWeightMax = 100;
+
+export const saveGradeComponentBodyScoreMin = 0;
+export const saveGradeComponentBodyScoreMax = 100;
+
+export const saveGradeComponentBodyIsLeafDefault = true;
+
 export const SaveGradeComponentBody = zod.object({
-  "id": zod.number().optional(),
-  "courseGradeId": zod.number(),
-  "parentId": zod.number().nullish(),
-  "name": zod.string(),
-  "weight": zod.number(),
-  "score": zod.number().nullish(),
-  "isLeaf": zod.boolean()
+  "id": zod.number().min(1).optional(),
+  "courseGradeId": zod.number().min(1),
+  "parentId": zod.number().min(1).nullish(),
+  "name": zod.string().min(1).regex(saveGradeComponentBodyNameRegExp),
+  "weight": zod.number().min(saveGradeComponentBodyWeightMin).max(saveGradeComponentBodyWeightMax),
+  "score": zod.number().min(saveGradeComponentBodyScoreMin).max(saveGradeComponentBodyScoreMax).nullish(),
+  "isLeaf": zod.boolean().default(saveGradeComponentBodyIsLeafDefault)
 })
 
 export const SaveGradeComponentResponse = zod.object({
@@ -1260,8 +1316,13 @@ export const UpdateCourseGradeParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const updateCourseGradeBodyTargetGradeMin = 0;
+export const updateCourseGradeBodyTargetGradeMax = 100;
+
+
+
 export const UpdateCourseGradeBody = zod.object({
-  "targetGrade": zod.number().optional()
+  "targetGrade": zod.number().min(updateCourseGradeBodyTargetGradeMin).max(updateCourseGradeBodyTargetGradeMax)
 })
 
 export const UpdateCourseGradeResponse = zod.object({
@@ -1291,6 +1352,516 @@ export const DeleteCourseGradeParams = zod.object({
 
 export const DeleteCourseGradeResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * @summary Dashboard summary numbers
+ */
+export const AdminGetStatsOverviewResponse = zod.object({
+  "totalUsers": zod.number(),
+  "activeUsers": zod.number(),
+  "blockedUsers": zod.number(),
+  "newUsersToday": zod.number(),
+  "totalPosts": zod.number(),
+  "postsToday": zod.number(),
+  "hiddenPosts": zod.number(),
+  "flaggedPosts": zod.number(),
+  "totalComments": zod.number(),
+  "commentsToday": zod.number(),
+  "flaggedComments": zod.number(),
+  "openReports": zod.number()
+})
+
+
+/**
+ * @summary Posts and comments grouped by section
+ */
+export const AdminGetSectionStatsResponseItem = zod.object({
+  "section": zod.string(),
+  "label": zod.string(),
+  "postCount": zod.number(),
+  "commentCount": zod.number(),
+  "activeToday": zod.number()
+})
+export const AdminGetSectionStatsResponse = zod.array(AdminGetSectionStatsResponseItem)
+
+
+/**
+ * @summary Daily counts for last 14 days
+ */
+export const AdminGetDailyStatsResponseItem = zod.object({
+  "date": zod.string(),
+  "posts": zod.number(),
+  "comments": zod.number(),
+  "signups": zod.number()
+})
+export const AdminGetDailyStatsResponse = zod.array(AdminGetDailyStatsResponseItem)
+
+
+/**
+ * @summary Recent activity feed
+ */
+export const adminListActivityQueryLimitDefault = 20;
+
+export const AdminListActivityQueryParams = zod.object({
+  "limit": zod.coerce.number().default(adminListActivityQueryLimitDefault)
+})
+
+export const AdminListActivityResponseItem = zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['post_created', 'comment_created', 'user_signup', 'post_flagged', 'comment_flagged', 'user_blocked']),
+  "actorName": zod.string(),
+  "actorAvatar": zod.string().nullish(),
+  "message": zod.string(),
+  "section": zod.string().nullish(),
+  "targetId": zod.number().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const AdminListActivityResponse = zod.array(AdminListActivityResponseItem)
+
+
+/**
+ * @summary List users
+ */
+export const adminListUsersQueryStatusDefault = `all`;
+export const adminListUsersQueryRoleDefault = `all`;
+export const adminListUsersQueryLimitDefault = 50;
+export const adminListUsersQueryLimitMax = 200;
+
+export const adminListUsersQueryOffsetDefault = 0;
+export const adminListUsersQueryOffsetMin = 0;
+
+
+
+export const AdminListUsersQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "status": zod.enum(['all', 'active', 'blocked']).default(adminListUsersQueryStatusDefault),
+  "role": zod.enum(['all', 'admin', 'moderator', 'member']).default(adminListUsersQueryRoleDefault),
+  "limit": zod.coerce.number().min(1).max(adminListUsersQueryLimitMax).default(adminListUsersQueryLimitDefault),
+  "offset": zod.coerce.number().min(adminListUsersQueryOffsetMin).default(adminListUsersQueryOffsetDefault)
+})
+
+export const AdminListUsersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "email": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "role": zod.enum(['admin', 'moderator', 'member']),
+  "status": zod.enum(['active', 'blocked']),
+  "joinedAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date().nullish(),
+  "postCount": zod.number(),
+  "commentCount": zod.number(),
+  "flagCount": zod.number(),
+  "blockedReason": zod.string().nullish()
+})),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Get user details with their posts and comments
+ */
+export const AdminGetUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetUserResponse = zod.object({
+  "user": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "email": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "role": zod.enum(['admin', 'moderator', 'member']),
+  "status": zod.enum(['active', 'blocked']),
+  "joinedAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date().nullish(),
+  "postCount": zod.number(),
+  "commentCount": zod.number(),
+  "flagCount": zod.number(),
+  "blockedReason": zod.string().nullish()
+}),
+  "recentPosts": zod.array(zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "section": zod.string(),
+  "sectionLabel": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "likeCount": zod.number(),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+})),
+  "recentComments": zod.array(zod.object({
+  "id": zod.number(),
+  "postId": zod.number(),
+  "postTitle": zod.string(),
+  "section": zod.string(),
+  "content": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Block a user
+ */
+export const AdminBlockUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminBlockUserQueryParams = zod.object({
+  "reason": zod.coerce.string().optional()
+})
+
+export const AdminBlockUserResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "email": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "role": zod.enum(['admin', 'moderator', 'member']),
+  "status": zod.enum(['active', 'blocked']),
+  "joinedAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date().nullish(),
+  "postCount": zod.number(),
+  "commentCount": zod.number(),
+  "flagCount": zod.number(),
+  "blockedReason": zod.string().nullish()
+})
+
+
+/**
+ * @summary Unblock a user
+ */
+export const AdminUnblockUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminUnblockUserResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "email": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "role": zod.enum(['admin', 'moderator', 'member']),
+  "status": zod.enum(['active', 'blocked']),
+  "joinedAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date().nullish(),
+  "postCount": zod.number(),
+  "commentCount": zod.number(),
+  "flagCount": zod.number(),
+  "blockedReason": zod.string().nullish()
+})
+
+
+/**
+ * @summary List posts
+ */
+export const adminListPostsQueryStatusDefault = `all`;
+export const adminListPostsQuerySortDefault = `newest`;
+export const adminListPostsQueryLimitDefault = 50;
+export const adminListPostsQueryLimitMax = 200;
+
+export const adminListPostsQueryOffsetDefault = 0;
+export const adminListPostsQueryOffsetMin = 0;
+
+
+
+export const AdminListPostsQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "section": zod.coerce.string().optional(),
+  "status": zod.enum(['all', 'visible', 'hidden', 'flagged']).default(adminListPostsQueryStatusDefault),
+  "sort": zod.enum(['newest', 'oldest', 'most_commented', 'most_liked', 'most_reported']).default(adminListPostsQuerySortDefault),
+  "limit": zod.coerce.number().min(1).max(adminListPostsQueryLimitMax).default(adminListPostsQueryLimitDefault),
+  "offset": zod.coerce.number().min(adminListPostsQueryOffsetMin).default(adminListPostsQueryOffsetDefault)
+})
+
+export const AdminListPostsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "section": zod.string(),
+  "sectionLabel": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "likeCount": zod.number(),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+})),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Get post with comments
+ */
+export const AdminGetPostParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminGetPostResponse = zod.object({
+  "post": zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "section": zod.string(),
+  "sectionLabel": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "likeCount": zod.number(),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+}),
+  "comments": zod.array(zod.object({
+  "id": zod.number(),
+  "postId": zod.number(),
+  "postTitle": zod.string(),
+  "section": zod.string(),
+  "content": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Delete a post
+ */
+export const AdminDeletePostParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Hide a post (soft moderation)
+ */
+export const AdminHidePostParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminHidePostResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "section": zod.string(),
+  "sectionLabel": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "likeCount": zod.number(),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Restore a hidden post
+ */
+export const AdminRestorePostParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminRestorePostResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "section": zod.string(),
+  "sectionLabel": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "likeCount": zod.number(),
+  "commentCount": zod.number(),
+  "bookmarkCount": zod.number(),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List comments
+ */
+
+export const adminListCommentsQueryStatusDefault = `all`;
+export const adminListCommentsQueryLimitDefault = 50;
+export const adminListCommentsQueryLimitMax = 200;
+
+export const adminListCommentsQueryOffsetDefault = 0;
+export const adminListCommentsQueryOffsetMin = 0;
+
+
+
+export const AdminListCommentsQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "postId": zod.coerce.number().min(1).optional(),
+  "status": zod.enum(['all', 'visible', 'hidden', 'flagged']).default(adminListCommentsQueryStatusDefault),
+  "limit": zod.coerce.number().min(1).max(adminListCommentsQueryLimitMax).default(adminListCommentsQueryLimitDefault),
+  "offset": zod.coerce.number().min(adminListCommentsQueryOffsetMin).default(adminListCommentsQueryOffsetDefault)
+})
+
+export const AdminListCommentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "postId": zod.number(),
+  "postTitle": zod.string(),
+  "section": zod.string(),
+  "content": zod.string(),
+  "author": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "handle": zod.string(),
+  "avatarUrl": zod.string().nullish(),
+  "status": zod.enum(['active', 'blocked'])
+}),
+  "anonymous": zod.boolean(),
+  "status": zod.enum(['visible', 'hidden', 'flagged']),
+  "flagCount": zod.number(),
+  "createdAt": zod.coerce.date()
+})),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Delete a comment
+ */
+export const AdminDeleteCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary List forum sections
+ */
+export const AdminListSectionsResponseItem = zod.object({
+  "slug": zod.string(),
+  "label": zod.string(),
+  "postCount": zod.number()
+})
+export const AdminListSectionsResponse = zod.array(AdminListSectionsResponseItem)
+
+
+/**
+ * @summary List content reports, newest first
+ */
+export const AdminListReportsResponseItem = zod.object({
+  "id": zod.number(),
+  "targetType": zod.enum(['post', 'comment']),
+  "targetId": zod.number(),
+  "reason": zod.string(),
+  "details": zod.string().nullish(),
+  "status": zod.enum(['pending', 'resolved', 'dismissed']),
+  "createdAt": zod.coerce.date(),
+  "reporter": zod.object({
+  "username": zod.string().optional(),
+  "displayName": zod.string().optional()
+}),
+  "post": zod.object({
+  "id": zod.number().nullish(),
+  "title": zod.string().nullish()
+}).nullish(),
+  "comment": zod.object({
+  "id": zod.number().nullish(),
+  "body": zod.string().nullish()
+}).nullish()
+})
+export const AdminListReportsResponse = zod.array(AdminListReportsResponseItem)
+
+
+/**
+ * @summary Dismiss a report
+ */
+export const AdminDismissReportParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminDismissReportResponse = zod.object({
+  "id": zod.number(),
+  "targetType": zod.enum(['post', 'comment']),
+  "targetId": zod.number(),
+  "reason": zod.string(),
+  "details": zod.string().nullish(),
+  "status": zod.enum(['pending', 'resolved', 'dismissed']),
+  "createdAt": zod.coerce.date(),
+  "reporter": zod.object({
+  "username": zod.string().optional(),
+  "displayName": zod.string().optional()
+}),
+  "post": zod.object({
+  "id": zod.number().nullish(),
+  "title": zod.string().nullish()
+}).nullish(),
+  "comment": zod.object({
+  "id": zod.number().nullish(),
+  "body": zod.string().nullish()
+}).nullish()
 })
 
 

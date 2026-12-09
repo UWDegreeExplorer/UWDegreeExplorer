@@ -1,41 +1,54 @@
 /** GET /admin/stats/overview — headline counts for the dashboard. */
 import { Router, type IRouter } from "express";
 import { db, usersTable, postsTable, commentsTable, reportsTable } from "@workspace/db";
-import { and, count, eq, sql } from "drizzle-orm";
+import { count, eq, sql, type SQL } from "drizzle-orm";
 import { flaggedPostIds, flaggedCommentIds, startOfToday } from "../../infrastructure/read-models/common";
 
 const router: IRouter = Router();
 
+/** COUNT(*) FILTER (WHERE …): several counts over one table in a single scan. */
+const countWhere = (condition: SQL) => sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+
 async function statsOverview() {
   const today = startOfToday();
-  const one = async (q: Promise<Array<{ value: number }>>) => Number((await q)[0]?.value ?? 0);
-  const [totalUsers, blockedUsers, newUsersToday, totalPosts, postsToday, hiddenPosts, flaggedPosts, totalComments, commentsToday, flaggedComments, openReports] =
-    await Promise.all([
-      one(db.select({ value: count() }).from(usersTable)),
-      one(db.select({ value: count() }).from(usersTable).where(eq(usersTable.status, "blocked"))),
-      one(db.select({ value: count() }).from(usersTable).where(sql`${usersTable.createdAt} >= ${today}`)),
-      one(db.select({ value: count() }).from(postsTable)),
-      one(db.select({ value: count() }).from(postsTable).where(sql`${postsTable.createdAt} >= ${today}`)),
-      one(db.select({ value: count() }).from(postsTable).where(eq(postsTable.status, "hidden"))),
-      one(db.select({ value: count() }).from(postsTable).where(and(eq(postsTable.status, "visible"), sql`${postsTable.id} IN ${flaggedPostIds}`))),
-      one(db.select({ value: count() }).from(commentsTable)),
-      one(db.select({ value: count() }).from(commentsTable).where(sql`${commentsTable.createdAt} >= ${today}`)),
-      one(db.select({ value: count() }).from(commentsTable).where(and(eq(commentsTable.status, "visible"), sql`${commentsTable.id} IN ${flaggedCommentIds}`))),
-      one(db.select({ value: count() }).from(reportsTable).where(eq(reportsTable.status, "pending"))),
-    ]);
+  const [[users], [posts], [comments], [reports]] = await Promise.all([
+    db
+      .select({
+        total: count(),
+        blocked: countWhere(eq(usersTable.status, "blocked")),
+        newToday: countWhere(sql`${usersTable.createdAt} >= ${today}`),
+      })
+      .from(usersTable),
+    db
+      .select({
+        total: count(),
+        today: countWhere(sql`${postsTable.createdAt} >= ${today}`),
+        hidden: countWhere(eq(postsTable.status, "hidden")),
+        flagged: countWhere(sql`${postsTable.status} = 'visible' AND ${postsTable.id} IN ${flaggedPostIds}`),
+      })
+      .from(postsTable),
+    db
+      .select({
+        total: count(),
+        today: countWhere(sql`${commentsTable.createdAt} >= ${today}`),
+        flagged: countWhere(sql`${commentsTable.status} = 'visible' AND ${commentsTable.id} IN ${flaggedCommentIds}`),
+      })
+      .from(commentsTable),
+    db.select({ open: count() }).from(reportsTable).where(eq(reportsTable.status, "pending")),
+  ]);
   return {
-    totalUsers,
-    activeUsers: totalUsers - blockedUsers,
-    blockedUsers,
-    newUsersToday,
-    totalPosts,
-    postsToday,
-    hiddenPosts,
-    flaggedPosts,
-    totalComments,
-    commentsToday,
-    flaggedComments,
-    openReports,
+    totalUsers: users.total,
+    activeUsers: users.total - users.blocked,
+    blockedUsers: users.blocked,
+    newUsersToday: users.newToday,
+    totalPosts: posts.total,
+    postsToday: posts.today,
+    hiddenPosts: posts.hidden,
+    flaggedPosts: posts.flagged,
+    totalComments: comments.total,
+    commentsToday: comments.today,
+    flaggedComments: comments.flagged,
+    openReports: reports.open,
   };
 }
 

@@ -1,40 +1,26 @@
 import { Router, type IRouter } from "express";
+import { OpenConversationBody } from "@workspace/api-zod";
 import { db } from "@workspace/db";
-import { z } from "zod";
 import { findAccount } from "../../identity/public";
 import { findOrCreateDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { badRequest, forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
-const CreateConversationSchema = z.object({
-  targetUserId: z.number(),
-});
-
 router.post("/dm/conversations", async (req, res) => {
-  const userId = req.session.userId!;
-  const parsed = CreateConversationSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid target user ID" });
-    return;
-  }
+  const userId = currentUserId(req);
+  const input = parseBody(OpenConversationBody, req, "Invalid target user ID");
 
-  const { targetUserId } = parsed.data;
+  const { targetUserId } = input;
 
-  if (targetUserId === userId) {
-    res.status(400).json({ message: "You cannot message yourself" });
-    return;
-  }
+  if (targetUserId === userId) throw badRequest("You cannot message yourself");
 
   const targetUser = await findAccount(targetUserId);
-  if (!targetUser) {
-    res.status(404).json({ message: "Target user not found" });
-    return;
-  }
+  if (!targetUser) throw notFound("Target user not found");
 
-  if (targetUser.status === "blocked") {
-    res.status(403).json({ message: "This user is blocked and cannot receive messages" });
-    return;
-  }
+  if (targetUser.status === "blocked") throw forbidden("This user is blocked and cannot receive messages");
 
   const { id, created } = await db.transaction((tx) =>
     findOrCreateDirectConversation(tx, userId, targetUserId),

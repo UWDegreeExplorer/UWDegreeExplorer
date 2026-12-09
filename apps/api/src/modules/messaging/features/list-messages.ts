@@ -2,21 +2,20 @@ import { Router, type IRouter } from "express";
 import { db, messagesTable } from "@workspace/db";
 import { eq, and, desc, sql, lt } from "drizzle-orm";
 import { checkParticipation } from "../application/participation";
+import { currentUserId } from "../../access/public";
+import { notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 // 3. GET /conversations/:id/messages - 获取消息列表
 router.get("/dm/conversations/:id/messages", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
   const cursor = req.query.cursor as string | undefined;
   const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
 
   const isParticipant = await checkParticipation(userId, id);
-  if (!isParticipant) {
-    res.status(404).json({ message: "Conversation not found" });
-    return;
-  }
+  if (!isParticipant) throw notFound("Conversation not found");
 
   const filters = [
     eq(messagesTable.conversationId, id),

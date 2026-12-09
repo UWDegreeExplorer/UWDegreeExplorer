@@ -1,29 +1,24 @@
 import { Router, type IRouter } from "express";
+import { SendConnectRequestBody } from "@workspace/api-zod";
 import { db, connectRequestsTable } from "@workspace/db";
 import { findPostAuthorship, findCommentAuthorship } from "../../forum/public";
 import { findAccount } from "../../identity/public";
 import { publish } from "../../../shared/events/event-bus";
 import { eq, and, sql } from "drizzle-orm";
-import { z } from "zod";
 import { findDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { badRequest, forbidden } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 // 2.1 POST /connect-requests - 发起连接请求 (匿名)
-const CreateConnectRequestSchema = z.object({
-  sourcePostId: z.number(),
-  sourceCommentId: z.number().optional(),
-});
 
 router.post("/dm/connect-requests", async (req, res) => {
-  const userId = req.session.userId!;
-  const parsed = CreateConnectRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid request parameters" });
-    return;
-  }
+  const userId = currentUserId(req);
+  const input = parseBody(SendConnectRequestBody, req, "Invalid request parameters");
 
-  const { sourcePostId, sourceCommentId } = parsed.data;
+  const { sourcePostId, sourceCommentId } = input;
 
   // 1. Find target user from post/comment
   const source = sourceCommentId
@@ -33,22 +28,13 @@ router.post("/dm/connect-requests", async (req, res) => {
   const isAnonymous = source?.isAnonymous ?? false;
   const postTitle = source?.postTitle ?? "";
 
-  if (!targetUserId || !isAnonymous) {
-    res.status(400).json({ message: "This content is not anonymous or author not found" });
-    return;
-  }
+  if (!targetUserId || !isAnonymous) throw badRequest("This content is not anonymous or author not found");
 
-  if (targetUserId === userId) {
-    res.status(400).json({ message: "You cannot connect with yourself" });
-    return;
-  }
+  if (targetUserId === userId) throw badRequest("You cannot connect with yourself");
 
   // Check if target is blocked
   const targetUser = await findAccount(targetUserId);
-  if (targetUser?.status === "blocked") {
-    res.status(403).json({ message: "Target user is blocked" });
-    return;
-  }
+  if (targetUser?.status === "blocked") throw forbidden("Target user is blocked");
 
   // Check if a conversation already exists between the two users
   const existingConversationId = await findDirectConversation(db, userId, targetUserId);

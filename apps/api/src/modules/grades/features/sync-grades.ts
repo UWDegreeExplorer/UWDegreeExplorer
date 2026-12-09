@@ -1,43 +1,24 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { userCourseGrades } from "@workspace/db/schema";
-import { listSavedSchedules } from "../../schedule/public";
-import { logger } from "../../../shared/infrastructure/logger";
-import { requireAuthJson, currentUserId } from "../../../shared/http/auth";
+import { listScheduledCourses } from "../../schedule/public";
+import { requireAuth, currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 2. Sync courses from user_schedules
-router.post("/planner/grades/sync", requireAuthJson, async (req, res) => {
+router.post("/planner/grades/sync", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  try {
-    // Get all schedules
-    const schedules = await listSavedSchedules(userId);
-
-    for (const schedule of schedules) {
-      const courses = (schedule.data as any[]) || [];
-      for (const course of courses) {
-        const courseCode = course.courseCode;
-        if (!courseCode) continue;
-
-        // Upsert course grade entry
-        await db
-          .insert(userCourseGrades)
-          .values({
-            userId,
-            term: schedule.term,
-            courseCode,
-          })
-          .onConflictDoNothing();
-      }
-    }
-
-    return res.json({ success: true });
-  } catch (error) {
-    logger.error({ error }, "Failed to sync grades");
-    return res.status(500).json({ error: "Internal Server Error" });
+  const courses = await listScheduledCourses(userId);
+  if (courses.length > 0) {
+    await db
+      .insert(userCourseGrades)
+      .values(courses.map((c) => ({ userId, term: c.term, courseCode: c.courseCode })))
+      .onConflictDoNothing();
   }
+
+  return res.json({ success: true });
 });
 
 export default router;

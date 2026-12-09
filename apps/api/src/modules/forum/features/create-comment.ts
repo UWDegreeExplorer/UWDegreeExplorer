@@ -5,25 +5,19 @@ import { and, eq } from "drizzle-orm";
 import { CreateCommentBody } from "@workspace/api-zod";
 import { findAccount } from "../../identity/public";
 import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
+import { idParam, parseBody } from "../../../shared/http/request";
+import { badRequest, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.post("/posts/:id/comments", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
 
-  const postId = Number(req.params.id);
-  if (!Number.isInteger(postId) || postId <= 0) {
-    res.status(400).json({ message: "Invalid post ID" });
-    return;
-  }
+  const postId = idParam(req, "id", "Invalid post ID");
 
-  const parsed = CreateCommentBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid comment data" });
-    return;
-  }
-  const { body, anonymous, parentId } = parsed.data;
+  const input = parseBody(CreateCommentBody, req, "Invalid comment data");
+  const { body, anonymous, parentId } = input;
 
   const [post] = await db
     .select({ id: postsTable.id, title: postsTable.title, authorId: postsTable.authorId, status: postsTable.status })
@@ -31,10 +25,7 @@ router.post("/posts/:id/comments", requireAuth, async (req, res) => {
     .where(eq(postsTable.id, postId))
     .limit(1);
 
-  if (!post || post.status === "hidden") {
-    res.status(404).json({ message: "Post not found" });
-    return;
-  }
+  if (!post || post.status === "hidden") throw notFound("Post not found");
 
   let parentCommentAuthorId: number | null = null;
   if (parentId) {
@@ -43,10 +34,7 @@ router.post("/posts/:id/comments", requireAuth, async (req, res) => {
       .from(commentsTable)
       .where(and(eq(commentsTable.id, parentId), eq(commentsTable.postId, postId)))
       .limit(1);
-    if (!parentComment) {
-      res.status(400).json({ message: "Invalid parent comment" });
-      return;
-    }
+    if (!parentComment) throw badRequest("Invalid parent comment");
     parentCommentAuthorId = parentComment.authorId ?? null;
   }
 

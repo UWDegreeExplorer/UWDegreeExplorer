@@ -32,7 +32,10 @@
   },
   "references": [
     {
-      "path": "../../packages/admin-api-client"
+      "path": "../../packages/forum-sections"
+    },
+    {
+      "path": "../../packages/api-client-react"
     }
   ]
 }

@@ -2,33 +2,11 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Calendar as CalendarIcon, 
-  Download, 
-  CheckCircle2, 
-  Loader2, 
-  History, 
-  Trash2, 
-  Clock, 
-  MapPin, 
-  User, 
-  Plus,
-  Trash
-} from "lucide-react";
+import { Calendar as CalendarIcon, Download, CheckCircle2, Loader2, History, MapPin, User, Plus, Trash } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import {
-  useGetCurrentUser,
-  listSchedules,
-  parseSchedule,
-  saveSchedule,
-  getSchedule,
-  deleteSchedule as deleteSavedSchedule,
-  generateIcs,
-  type ParsedSchedule,
-  type TermStamp,
-} from "@workspace/api-client-react";
+import { useGetCurrentUser, listSchedules, parseSchedule, saveSchedule, getSchedule, deleteSchedule as deleteSavedSchedule, generateIcs, type ParsedSchedule, type TermStamp } from "@workspace/api-client-react";
 import { LoginRequired } from "@/components/shared/LoginRequired";
 
 type ParseResult = ParsedSchedule;

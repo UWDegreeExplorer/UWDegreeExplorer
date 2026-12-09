@@ -2,18 +2,16 @@
 import { Router, type IRouter } from "express";
 import { loadPostView } from "../../infrastructure/read-models/post-view";
 import { listComments } from "../../infrastructure/read-models/comment-view";
-import { intParam } from "./_http";
+import { idParam } from "../../../../shared/http/request";
+import { notFound } from "../../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.get("/admin/posts/:id", async (req, res) => {
-  const id = intParam(req.params.id);
-  const post = id ? await loadPostView(id) : null;
-  if (!post) {
-    res.status(404).json({ error: "Post not found" });
-    return;
-  }
-  const comments = await listComments({ postId: id!, status: "all", limit: 500 });
+  const id = idParam(req);
+  const post = await loadPostView(id);
+  if (!post) throw notFound("Post not found");
+  const comments = await listComments({ postId: id, status: "all", limit: 500 });
   res.json({ post, comments: comments.items });
 });
 

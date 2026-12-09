@@ -8,5 +8,9 @@
 
 export interface EmailCodeInput {
   email: string;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   code: string;
 }

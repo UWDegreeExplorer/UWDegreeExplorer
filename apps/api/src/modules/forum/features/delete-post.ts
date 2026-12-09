@@ -3,19 +3,15 @@ import { db, postsTable } from "@workspace/db";
 import { removePost } from "../application/post-removal";
 import { eq } from "drizzle-orm";
 import { canRemoveContent } from "../domain/content-visibility";
-import { isAdministrator } from "../../identity/public";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentViewer } from "../../access/public";
+import { idParam } from "../../../shared/http/request";
+import { forbidden, notFound } from "../../../shared/http/errors";
 
 const router: IRouter = Router();
 
 router.delete("/posts/:id", requireAuth, async (req, res) => {
-  const userId = currentUserId(req);
 
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ message: "Invalid post ID" });
-    return;
-  }
+  const id = idParam(req, "id", "Invalid post ID");
 
   const [post] = await db
     .select()
@@ -23,15 +19,9 @@ router.delete("/posts/:id", requireAuth, async (req, res) => {
     .where(eq(postsTable.id, id))
     .limit(1);
 
-  if (!post) {
-    res.status(404).json({ message: "Post not found" });
-    return;
-  }
+  if (!post) throw notFound("Post not found");
 
-  if (!canRemoveContent(post, { id: userId, isAdmin: await isAdministrator(userId) })) {
-    res.status(403).json({ message: "Forbidden" });
-    return;
-  }
+  if (!canRemoveContent(post, currentViewer(req))) throw forbidden("Forbidden");
 
   await db.transaction((tx) => removePost(tx, id));
 

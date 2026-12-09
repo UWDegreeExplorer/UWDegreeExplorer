@@ -1,28 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { 
-  Brain, 
-  Heart, 
-  ThumbsUp, 
-  Zap, 
-  Clock, 
-  MapPin, 
-  AlertTriangle, 
-  Trash2, 
-  History as HistoryIcon,
-  Plus,
-  Loader2,
-  TrendingUp,
-  Activity,
-  User,
-  Coffee,
-  Calendar as CalendarIcon
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Brain, Heart, ThumbsUp, Zap, Clock, MapPin, AlertTriangle, Trash2, History as HistoryIcon, Plus, Loader2, TrendingUp, Activity, User, Coffee } from "lucide-react";
+import { motion } from "framer-motion";
 import {
   useGetCurrentUser,
   listWorkloads,

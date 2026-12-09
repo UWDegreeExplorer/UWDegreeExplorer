@@ -1,21 +1,13 @@
 /** GET /admin/posts — searchable, filterable post list. */
 import { Router, type IRouter } from "express";
-import { z } from "zod";
+import { AdminListPostsQueryParams } from "@workspace/api-zod";
 import { db, usersTable, postsTable, commentsTable, reportsTable, likesTable } from "@workspace/db";
 import { and, count, desc, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { flaggedPostIds } from "../../infrastructure/read-models/common";
 import { serializePosts } from "../../infrastructure/read-models/post-view";
+import { parseQuery } from "../../../../shared/http/request";
 
 const router: IRouter = Router();
-
-const ListQuery = z.object({
-  search: z.string().optional(),
-  section: z.string().optional(),
-  status: z.enum(["all", "visible", "hidden", "flagged"]).optional(),
-  sort: z.enum(["newest", "oldest", "most_commented", "most_liked", "most_reported"]).optional(),
-  limit: z.coerce.number().int().min(1).max(200).optional(),
-  offset: z.coerce.number().int().min(0).optional(),
-});
 
 interface PostQuery {
   search?: string;
@@ -59,12 +51,8 @@ async function listPosts(q: PostQuery) {
 }
 
 router.get("/admin/posts", async (req, res) => {
-  const q = ListQuery.safeParse(req.query);
-  if (!q.success) {
-    res.status(400).json({ error: q.error.message });
-    return;
-  }
-  res.json(await listPosts(q.data));
+  const query = parseQuery(AdminListPostsQueryParams, req);
+  res.json(await listPosts(query));
 });
 
 export default router;

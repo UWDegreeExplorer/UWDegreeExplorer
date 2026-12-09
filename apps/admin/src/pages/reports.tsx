@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
-import { AlertTriangle, Trash2, CheckCircle, ExternalLink, User } from "lucide-react";
+import { Trash2, CheckCircle, User } from "lucide-react";
 import { toast } from "sonner";
 import { 
   Table, 
@@ -14,21 +14,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  useListReports,
-  useDismissReport,
-  useDeletePost,
-  useDeleteComment,
-  getListReportsQueryKey,
-} from "@workspace/admin-api-client";
+  useAdminListReports,
+  useAdminDismissReport,
+  useAdminDeletePost,
+  useAdminDeleteComment,
+  getAdminListReportsQueryKey,
+} from "@workspace/api-client-react";
 
 export default function Reports() {
   const queryClient = useQueryClient();
-  const { data: reports, isLoading } = useListReports();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: getListReportsQueryKey() });
+  const { data: reports, isLoading } = useAdminListReports();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: getAdminListReportsQueryKey() });
 
-  const dismiss = useDismissReport();
-  const deletePost = useDeletePost();
-  const deleteComment = useDeleteComment();
+  const dismiss = useAdminDismissReport();
+  const deletePost = useAdminDeletePost();
+  const deleteComment = useAdminDeleteComment();
 
   const dismissMutation = {
     isPending: dismiss.isPending,

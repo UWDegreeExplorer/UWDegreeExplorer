@@ -30,3 +30,12 @@ export function snapshotAuthorName(row: {
   if (row.isAnonymous) return ANONYMOUS;
   return row.authorId ? row.authorNameSnapshot : "Deleted User";
 }
+
+/** Anonymous content hides its author id from everyone but the author and administrators. */
+export function visibleAuthorId(
+  content: { authorId: number | null; isAnonymous: boolean | null },
+  viewer: { id: number | null; isAdmin: boolean } | null,
+): number | null {
+  if (!content.isAnonymous) return content.authorId;
+  return viewer && (viewer.isAdmin || content.authorId === viewer.id) ? content.authorId : null;
+}

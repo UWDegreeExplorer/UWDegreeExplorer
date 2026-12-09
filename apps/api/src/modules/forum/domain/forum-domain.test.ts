@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANONYMOUS, authorNameSnapshot, listedAuthorName } from "./author-display";
 import { canRemoveContent, canViewPost } from "./content-visibility";
-import { isValidSection } from "./sections";
+import { isForumSection } from "./sections";
 
 describe("forum domain", () => {
   it("handles anonymous and named author snapshots", () => {
@@ -27,7 +27,7 @@ describe("forum domain", () => {
   });
 
   it("validates forum sections", () => {
-    expect(isValidSection("academic")).toBe(true);
-    expect(isValidSection("nonexistent-section")).toBe(false);
+    expect(isForumSection("academic")).toBe(true);
+    expect(isForumSection("nonexistent-section")).toBe(false);
   });
 });

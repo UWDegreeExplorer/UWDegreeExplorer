@@ -1,18 +1,24 @@
 import { Router, type IRouter } from "express";
 import { db, conversationsTable, conversationParticipantsTable, messagesTable, usersTable } from "@workspace/db";
-import { eq, and, ne, desc, sql, aliasedTable } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
-// 1. GET /conversations - 获取当前用户会话列表
+/** The signed-in user's conversations, newest first, with the other person and the latest message. */
 router.get("/dm/conversations", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
+  const me = conversationParticipantsTable;
+  const other = aliasedTable(conversationParticipantsTable, "other_participants");
+  const lastMessage = db
+    .select({ body: messagesTable.body, createdAt: messagesTable.createdAt, senderId: messagesTable.senderId })
+    .from(messagesTable)
+    .where(and(eq(messagesTable.conversationId, conversationsTable.id), isNull(messagesTable.deletedAt)))
+    .orderBy(desc(messagesTable.createdAt))
+    .limit(1)
+    .as("last_message");
 
-  // We want to find all conversations the user is in,
-  // and for each, get the information of the OTHER participant.
-  const otherParticipants = aliasedTable(conversationParticipantsTable, "other_participants");
-
-  const results = await db
+  const rows = await db
     .select({
       id: conversationsTable.id,
       updatedAt: conversationsTable.updatedAt,
@@ -22,54 +28,30 @@ router.get("/dm/conversations", async (req, res) => {
         displayName: usersTable.displayName,
         avatarUrl: usersTable.avatarUrl,
       },
-      lastMessage: {
-        body: sql<string>`(
-          SELECT body FROM ${messagesTable} 
-          WHERE conversation_id = ${conversationsTable.id} 
-          AND deleted_at IS NULL 
-          ORDER BY created_at DESC LIMIT 1
-        )`,
-        createdAt: sql<Date>`(
-          SELECT created_at FROM ${messagesTable} 
-          WHERE conversation_id = ${conversationsTable.id} 
-          AND deleted_at IS NULL 
-          ORDER BY created_at DESC LIMIT 1
-        )`,
-        senderId: sql<number>`(
-          SELECT sender_id FROM ${messagesTable} 
-          WHERE conversation_id = ${conversationsTable.id} 
-          AND deleted_at IS NULL 
-          ORDER BY created_at DESC LIMIT 1
-        )`,
-      },
+      lastBody: lastMessage.body,
+      lastCreatedAt: lastMessage.createdAt,
+      lastSenderId: lastMessage.senderId,
       unreadCount: sql<number>`(
         SELECT count(*)::int FROM ${messagesTable} m
         WHERE m.conversation_id = ${conversationsTable.id}
-        AND m.sender_id != ${userId}
-        AND m.deleted_at IS NULL
-        AND (
-          ${conversationParticipantsTable.lastReadAt} IS NULL 
-          OR m.created_at > ${conversationParticipantsTable.lastReadAt}
-        )
+          AND m.sender_id != ${userId}
+          AND m.deleted_at IS NULL
+          AND (${me.lastReadAt} IS NULL OR m.created_at > ${me.lastReadAt})
       )`,
     })
     .from(conversationsTable)
-    .innerJoin(
-      conversationParticipantsTable,
-      eq(conversationsTable.id, conversationParticipantsTable.conversationId)
-    )
-    .innerJoin(
-      otherParticipants,
-      and(
-        eq(conversationsTable.id, otherParticipants.conversationId),
-        ne(otherParticipants.userId, userId)
-      )
-    )
-    .innerJoin(usersTable, eq(otherParticipants.userId, usersTable.id))
-    .where(eq(conversationParticipantsTable.userId, userId))
+    .innerJoin(me, and(eq(me.conversationId, conversationsTable.id), eq(me.userId, userId)))
+    .innerJoin(other, and(eq(other.conversationId, conversationsTable.id), ne(other.userId, userId)))
+    .innerJoin(usersTable, eq(other.userId, usersTable.id))
+    .leftJoinLateral(lastMessage, sql`true`)
     .orderBy(desc(conversationsTable.updatedAt));
 
-  res.json(results);
+  res.json(
+    rows.map(({ lastBody, lastCreatedAt, lastSenderId, ...conversation }) => ({
+      ...conversation,
+      lastMessage: { body: lastBody, createdAt: lastCreatedAt, senderId: lastSenderId },
+    })),
+  );
 });
 
 export default router;

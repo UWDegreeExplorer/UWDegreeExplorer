@@ -1,64 +1,33 @@
 import { Router, type IRouter } from "express";
+import { VerifyStudentCodeBody } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
-import { and, eq, ne } from "drizzle-orm";
-import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { verifyCode } from "../application/verification-codes";
-import { requireAuth, currentUserId } from "../../../shared/http/auth";
+import { requireAuth, currentUserId } from "../../access/public";
+import { parseBody } from "../../../shared/http/request";
+import { HttpError, badRequest } from "../../../shared/http/errors";
+import { isStudentEmailClaimed } from "../application/accounts";
 
 const router: IRouter = Router();
 
-const VerifyCodeBody = z.object({
-  code: z.string().length(6),
-});
-
 router.post("/auth/student-verification/verify-code", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
+  const input = parseBody(VerifyStudentCodeBody, req, "Invalid code format");
 
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-
-  if (!user || !user.studentEmail) {
-    res.status(400).json({ message: "No pending verification found." });
-    return;
-  }
-
-  const parsed = VerifyCodeBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid code format" });
-    return;
-  }
+  const studentEmail = req.session.pendingStudentEmail;
+  if (!studentEmail) throw badRequest("No pending verification found.");
 
   // Re-check uniqueness right before confirming to prevent concurrent binding races.
-  const [alreadyClaimed] = await db
-    .select({ id: usersTable.id })
-    .from(usersTable)
-    .where(
-      and(
-        eq(usersTable.studentEmail, user.studentEmail),
-        eq(usersTable.isStudentVerified, true),
-        ne(usersTable.id, userId),
-      ),
-    )
-    .limit(1);
+  if (await isStudentEmailClaimed(studentEmail, userId)) throw new HttpError(409, "This student email is already bound to another account.");
 
-  if (alreadyClaimed) {
-    res.status(409).json({ message: "This student email is already bound to another account." });
-    return;
-  }
-
-  const result = await verifyCode(user.studentEmail, parsed.data.code, "student_verification");
-  if (!result.success) {
-    res.status(400).json({ message: result.message });
-    return;
-  }
+  const result = await verifyCode(studentEmail, input.code, "student_verification");
+  if (!result.success) throw badRequest(result.message);
 
   await db
     .update(usersTable)
-    .set({ isStudentVerified: true })
+    .set({ studentEmail, isStudentVerified: true })
     .where(eq(usersTable.id, userId));
+  delete req.session.pendingStudentEmail;
 
   res.json({ message: "Successfully verified" });
 });

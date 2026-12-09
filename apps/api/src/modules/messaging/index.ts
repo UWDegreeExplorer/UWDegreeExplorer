@@ -5,7 +5,7 @@
  * Slices are mounted in order; keep static paths before parameterised ones.
  */
 import { Router, type IRouter } from "express";
-import { requireAuth } from "../../shared/http/auth";
+import { requireAuth } from "../access/public";
 import getUnreadCount from "./features/get-unread-count";
 import listConversations from "./features/list-conversations";
 import openConversation from "./features/open-conversation";

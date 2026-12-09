@@ -1,12 +1,13 @@
 import { Router, type IRouter } from "express";
 import { db, conversationParticipantsTable, messagesTable } from "@workspace/db";
 import { eq, and, ne, sql } from "drizzle-orm";
+import { currentUserId } from "../../access/public";
 
 const router: IRouter = Router();
 
 // 0. GET /unread-count - 获取总未读数 (Moved up for clarity)
 router.get("/dm/unread-count", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
 
   const [result] = await db
     .select({

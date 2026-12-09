@@ -1,10 +1,15 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import { logger } from "../../../shared/infrastructure/logger";
 import { analyzeWorkload } from "../application/analyze-workload";
+import { parseBody } from "../../../shared/http/request";
 
 const router: IRouter = Router();
 
+/**
+ * Kept local instead of the generated @workspace/api-zod schema: the course
+ * list is stored and returned as an opaque JSON blob, and the generated object
+ * schema would strip any course fields the spec does not list.
+ */
 const AnalyzeWorkloadBody = z
   .object({
     text: z.string().min(1).optional(),
@@ -16,18 +21,10 @@ const AnalyzeWorkloadBody = z
   });
 
 router.post("/planner/workload/analyze", async (req, res) => {
-  const parsed = AnalyzeWorkloadBody.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: "No text or course data provided" });
-  }
+  const input = parseBody(AnalyzeWorkloadBody, req, "No text or course data provided");
 
-  try {
-    const result = await analyzeWorkload(parsed.data);
-    return res.json(result);
-  } catch (error) {
-    logger.error({ error }, "Workload analysis failed");
-    return res.status(500).json({ error: "Analysis failed" });
-  }
+  const result = await analyzeWorkload(input);
+  return res.json(result);
 });
 
 export default router;

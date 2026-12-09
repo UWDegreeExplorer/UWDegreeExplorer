@@ -1,3 +1,4 @@
+import { RuleViolationError } from "../../../shared/errors";
 /**
  * Moderation rules. Pure functions — no I/O.
  */
@@ -15,7 +16,7 @@ export function displayStatus(stored: string, openReports: number): DisplayStatu
 export type UserRole = "admin" | "member";
 export const roleOf = (u: { isAdmin: boolean }): UserRole => (u.isAdmin ? "admin" : "member");
 
-export class ModerationRuleViolation extends Error {}
+export class ModerationRuleViolation extends RuleViolationError {}
 
 /** Administrators cannot block themselves or other administrators. */
 export function assertCanBlock(actorId: number, target: { id: number; isAdmin: boolean }): void {

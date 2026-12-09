@@ -3,29 +3,17 @@ import { db, connectRequestsTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { findOrCreateDirectConversation } from "../application/conversations";
+import { currentUserId } from "../../access/public";
+import { loadPendingRequestFor } from "./_pending-connect-request";
 
 const router: IRouter = Router();
 
 // 2.2 POST /connect-requests/:id/accept
 router.post("/dm/connect-requests/:id/accept", async (req, res) => {
-  const userId = req.session.userId!;
+  const userId = currentUserId(req);
   const { id } = req.params;
 
-  const [request] = await db
-    .select()
-    .from(connectRequestsTable)
-    .where(eq(connectRequestsTable.id, id))
-    .limit(1);
-
-  if (!request || request.targetUserId !== userId) {
-    res.status(404).json({ message: "Request not found" });
-    return;
-  }
-
-  if (request.status !== "pending") {
-    res.status(400).json({ message: "Request already handled" });
-    return;
-  }
+  const request = await loadPendingRequestFor(userId, id);
 
   const conversationId = await db.transaction(async (tx) => {
     // 1. Mark accepted

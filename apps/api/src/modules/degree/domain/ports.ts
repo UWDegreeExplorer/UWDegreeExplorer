@@ -2,7 +2,7 @@
  * Ports: what the degree module's use cases need from the outside world.
  * Implemented in ../infrastructure, replaced with fakes in unit tests.
  */
-import type { CourseInput, Program } from "@workspace/planner-engine/degree-audit";
+import type { CourseInput, Program } from "@workspace/degree-engine/degree-audit";
 
 export interface ProgramRepository {
   list(): Promise<Array<{ slug: string; label: string }>>;

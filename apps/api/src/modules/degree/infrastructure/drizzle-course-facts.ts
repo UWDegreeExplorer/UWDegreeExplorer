@@ -1,7 +1,7 @@
 import { db } from "@workspace/db";
 import { courses, subjectBreadth, communicationList } from "@workspace/db/schema";
 import { and, eq } from "drizzle-orm";
-import { splitCourseCode } from "@workspace/planner-engine/degree-audit";
+import { splitCourseCode } from "@workspace/degree-engine/degree-audit";
 import type { CourseFacts } from "../domain/ports";
 
 /** Looks up units, breadth category and communication-list membership. */

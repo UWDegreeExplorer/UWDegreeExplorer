@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useListUsers, ListUsersStatus, ListUsersRole } from "@workspace/admin-api-client";
+import {
+  useAdminListUsers,
+  AdminListUsersStatus,
+  AdminListUsersRole,
+} from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { format, parseISO } from "date-fns";
 import { Search, ShieldAlert, User, Shield, ShieldCheck } from "lucide-react";
@@ -13,13 +17,13 @@ import { StatusBadge } from "@/components/status-badge";
 
 export default function Users() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ListUsersStatus>(ListUsersStatus.all);
-  const [role, setRole] = useState<ListUsersRole>(ListUsersRole.all);
+  const [status, setStatus] = useState<AdminListUsersStatus>(AdminListUsersStatus.all);
+  const [role, setRole] = useState<AdminListUsersRole>(AdminListUsersRole.all);
 
-  const { data, isLoading } = useListUsers({
+  const { data, isLoading } = useAdminListUsers({
     search: search || undefined,
-    status: status !== ListUsersStatus.all ? status : undefined,
-    role: role !== ListUsersRole.all ? role : undefined,
+    status: status !== AdminListUsersStatus.all ? status : undefined,
+    role: role !== AdminListUsersRole.all ? role : undefined,
     limit: 50
   });
 
@@ -43,7 +47,7 @@ export default function Users() {
           />
         </div>
         <div className="flex gap-4 w-full sm:w-auto">
-          <Select value={status} onValueChange={(val) => setStatus(val as ListUsersStatus)}>
+          <Select value={status} onValueChange={(val) => setStatus(val as AdminListUsersStatus)}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
@@ -53,7 +57,7 @@ export default function Users() {
               <SelectItem value="blocked">Blocked</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={role} onValueChange={(val) => setRole(val as ListUsersRole)}>
+          <Select value={role} onValueChange={(val) => setRole(val as AdminListUsersRole)}>
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Role" />
             </SelectTrigger>

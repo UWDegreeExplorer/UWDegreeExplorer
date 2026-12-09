@@ -7,17 +7,12 @@ const allowedOrigins = [
   "https://admin.uwdegree.org",
 ];
 
+/** Origins whose pages may call the API with the user's cookie. */
+export function isAllowedOrigin(origin: string): boolean {
+  return allowedOrigins.includes(origin) || (origin.startsWith("https://") && origin.endsWith(".uwdegree.org"));
+}
+
 export const corsMiddleware = cors({
-  origin: (origin, callback) => {
-    const isAllowedSubdomain =
-      typeof origin === "string" &&
-      origin.startsWith("https://") &&
-      origin.endsWith(".uwdegree.org");
-    if (!origin || allowedOrigins.includes(origin) || isAllowedSubdomain) {
-      callback(null, true);
-    } else {
-      callback(null, false);
-    }
-  },
+  origin: (origin, callback) => callback(null, !origin || isAllowedOrigin(origin)),
   credentials: true,
 });

@@ -7,10 +7,10 @@
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "dev": "pnpm -r --filter \"./apps/**\" --parallel run dev",
     "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./apps/**\" --filter \"./scripts\" --if-present run typecheck",
-    "check:boundaries": "pnpm --filter @workspace/api-server exec vitest run test/architecture.test.ts && pnpm --filter @workspace/forum run check:boundaries",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./apps/**\" --if-present run typecheck",
+    "check:boundaries": "pnpm --filter @workspace/api-server exec vitest run test/architecture.test.ts && pnpm --filter @workspace/web run check:boundaries",
     "check": "pnpm run typecheck && pnpm run check:boundaries",
-    "test": "pnpm --filter @workspace/planner-engine test && pnpm --filter @workspace/api-server test"
+    "test": "pnpm --filter @workspace/degree-engine test && pnpm --filter @workspace/api-server test"
   },
   "private": true,
   "packageManager": "pnpm@10.29.3",

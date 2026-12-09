@@ -1,4 +1,5 @@
-import { DegreeEngine, parseTranscriptText } from "@workspace/planner-engine/degree-audit";
+import { NotFoundError } from "../../../shared/errors";
+import { DegreeEngine, parseTranscriptText } from "@workspace/degree-engine/degree-audit";
 import type { CourseFacts, ProgramRepository } from "../domain/ports";
 
 export interface RunAuditInput {
@@ -8,7 +9,11 @@ export interface RunAuditInput {
   options?: Record<string, unknown>;
 }
 
-export class NoMatchingProgramsError extends Error {}
+export class NoMatchingProgramsError extends NotFoundError {
+  constructor() {
+    super("No matching programs found");
+  }
+}
 
 /** Audits one transcript against one or more programs. */
 export async function runAudit(

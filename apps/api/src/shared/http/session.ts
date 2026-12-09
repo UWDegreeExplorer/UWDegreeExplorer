@@ -3,6 +3,12 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "@workspace/db";
 
+declare module "express-session" {
+  interface SessionData {
+    userId?: number;
+  }
+}
+
 const PgSession = connectPgSimple(session);
 
 const isProd = process.env.NODE_ENV === "production";

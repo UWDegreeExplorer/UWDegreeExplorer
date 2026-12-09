@@ -8,6 +8,10 @@
 
 export interface ResetPasswordInput {
   email: string;
+  /**
+     * @minLength 1
+     * @pattern \S
+     */
   code: string;
   /** @minLength 6 */
   newPassword: string;
