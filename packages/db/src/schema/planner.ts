@@ -27,12 +27,20 @@ export const courseOfferings = pgTable("planner_course_offerings", {
   courseId: text("course_id").references(() => courses.courseId),
   termCode: text("term_code"),
   courseComponent: text("course_component"),
-  versionId: integer("version_id").references(() => courseVersions.versionId),
-});
+  versionId: integer("version_id"),
+}, (table) => ({
+  // Named here: the generated names pass 63 characters, Postgres truncates
+  // them, and every push would then drop and re-add the constraint.
+  versionFk: foreignKey({
+    name: "planner_course_offerings_version_fk",
+    columns: [table.versionId],
+    foreignColumns: [courseVersions.versionId],
+  }),
+}));
 
 // Structured requirement data (prerequisites, antirequisites, etc.) linked to a course
 export const courseRequirements = pgTable("planner_course_requirements", {
-  courseId: text("course_id").primaryKey().references(() => courses.courseId),
+  courseId: text("course_id").primaryKey(),
   latestTerm: text("latest_term"),
   prereqRaw: text("prereq_raw"),
   coreqRaw: text("coreq_raw"),
@@ -43,11 +51,20 @@ export const courseRequirements = pgTable("planner_course_requirements", {
   coreqView: text("coreq_view").default("fail"),
   prereqJson: text("prereq_json"),
   prereqIds: text("prereq_ids"),
-});
+}, (table) => ({
+  // Named here: the generated names pass 63 characters, Postgres truncates
+  // them, and every push would then drop and re-add the constraint.
+  courseFk: foreignKey({
+    name: "planner_course_requirements_course_fk",
+    columns: [table.courseId],
+    foreignColumns: [courses.courseId],
+  }),
+}));
 
 // Mapping of subjects to their respective breadth requirement categories
 export const subjectBreadth = pgTable("planner_subject_breadth", {
-  subjectCode: text("subject_code"),
+  // Part of the primary key, so the database already holds it NOT NULL.
+  subjectCode: text("subject_code").notNull(),
   category: text("category").notNull(), // Humanities, Pure Sciences, Social Sciences, etc.
 }, (table) => ({
   pk: primaryKey({ columns: [table.subjectCode, table.category] }),
@@ -55,10 +72,18 @@ export const subjectBreadth = pgTable("planner_subject_breadth", {
 
 // 6. Communication Requirement 课程清单
 export const communicationList = pgTable("planner_communication_list", {
-  courseId: text("course_id").primaryKey().references(() => courses.courseId),
+  courseId: text("course_id").primaryKey(),
   courseCode: text("course_code").notNull(),
   listType: integer("list_type").notNull(), // 1 for List 1, 2 for List 2
-});
+}, (table) => ({
+  // Named here: the generated names pass 63 characters, Postgres truncates
+  // them, and every push would then drop and re-add the constraint.
+  courseFk: foreignKey({
+    name: "planner_communication_list_course_fk",
+    columns: [table.courseId],
+    foreignColumns: [courses.courseId],
+  }),
+}));
 
 import { jsonb, timestamp } from "drizzle-orm/pg-core";
 
