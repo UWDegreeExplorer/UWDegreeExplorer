@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp, index } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 
 export const reportsTable = pgTable("reports", {
@@ -14,7 +14,10 @@ export const reportsTable = pgTable("reports", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (table) => ({
+  // Moderation looks up open reports by what they point at.
+  targetIdx: index("reports_target_status_idx").on(table.targetType, table.status, table.targetId),
+}));
 
 export type Report = typeof reportsTable.$inferSelect;
 export type InsertReport = typeof reportsTable.$inferInsert;

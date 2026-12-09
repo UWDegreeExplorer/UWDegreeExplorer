@@ -37,6 +37,9 @@ export const postsTable = pgTable("posts", {
 }, (table) => {
   return {
     authorIdIdx: index("posts_author_id_idx").on(table.authorId),
+    // The feed lists posts by latest activity, optionally within one section.
+    lastActivityIdx: index("posts_last_activity_idx").on(table.lastActivityAt),
+    sectionActivityIdx: index("posts_section_last_activity_idx").on(table.section, table.lastActivityAt),
   };
 });
 
