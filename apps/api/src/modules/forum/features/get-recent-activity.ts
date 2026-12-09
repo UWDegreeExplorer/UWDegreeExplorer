@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable, postViewsTable } from "@workspace/db";
 import { desc, sql, and, eq, notExists } from "drizzle-orm";
+import { visiblePosts } from "../domain/content-visibility";
 
 const router: IRouter = Router();
 
@@ -9,7 +10,7 @@ const router: IRouter = Router();
 router.get("/stats/recent-activity", async (req, res) => {
   try {
     const userId = req.session.userId;
-    const filters = [sql`${postsTable.status} != 'hidden'`];
+    const filters = [visiblePosts()];
 
     if (userId) {
       filters.push(

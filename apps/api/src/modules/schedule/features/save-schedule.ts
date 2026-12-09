@@ -1,8 +1,6 @@
 import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
 import { db, userSchedules } from "@workspace/db";
-import { courses } from "@workspace/db/schema";
-import { or } from "drizzle-orm";
 
 const router: IRouter = Router();
 

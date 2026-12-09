@@ -2,8 +2,7 @@
  * Moderation rules. Pure functions — no I/O.
  */
 
-/** Stored visibility of a post or comment. */
-export type ContentStatus = "visible" | "hidden";
+import type { ContentStatus } from "../../forum/public";
 
 /** Status shown to moderators: visible content with open reports is "flagged". */
 export type DisplayStatus = ContentStatus | "flagged";

@@ -3,6 +3,7 @@ import { db, postsTable, commentsTable, usersTable } from "@workspace/db";
 import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { CreateCommentBody } from "@workspace/api-zod";
+import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 
 const router: IRouter = Router();
 
@@ -31,7 +32,7 @@ router.post("/posts/:id/comments", async (req, res) => {
     realName = u?.displayName ?? null;
   }
 
-  const authorNameSnapshot = anonymous ? "Anonymous" : (realName || "Unknown User");
+  const authorNameSnapshot = toAuthorNameSnapshot(anonymous, realName);
   const effectiveAnonymous = !!anonymous;
 
   const [comment] = await db

@@ -3,6 +3,7 @@ import { db, postsTable, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { CreatePostBody } from "@workspace/api-zod";
 import { isValidSection } from "../domain/sections";
+import { authorNameSnapshot as toAuthorNameSnapshot } from "../domain/author-display";
 
 const router: IRouter = Router();
 
@@ -34,7 +35,7 @@ router.post("/posts", async (req, res) => {
     realName = u?.displayName ?? null;
   }
 
-  const authorNameSnapshot = anonymous ? "Anonymous" : (realName || "Unknown User");
+  const authorNameSnapshot = toAuthorNameSnapshot(anonymous, realName);
   const effectiveAnonymous = !!anonymous;
 
   const [post] = await db

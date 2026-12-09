@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { logger } from "../../../shared/infrastructure/logger";
-import { parseQuestSchedule } from "../domain/schedule-parser";
-import { courses } from "@workspace/db/schema";
-import { or, and } from "drizzle-orm";
-import * as analyzer from "../domain/workload-analyzer";
+import { parseQuestSchedule } from "../../schedule/public";
+import { fetchUWFlowRatings, fetchUWFlowProfRatings } from "../../catalog/public";
+import { getWalkingTime } from "../infrastructure/campus-geo";
+import { calculateWorkloadScore } from "../domain/workload-score";
 
 const router: IRouter = Router();
 
@@ -41,8 +41,8 @@ router.post("/planner/workload/analyze", async (req, res) => {
       const code = c.courseCode || "Unknown Unknown";
       const [subject, catalog] = code.split(" ");
       const [courseRatings, profRatings] = await Promise.all([
-        analyzer.fetchUWFlowRatings(subject || "Unknown", catalog || "Unknown"),
-        analyzer.fetchUWFlowProfRatings(c.instructor || "")
+        fetchUWFlowRatings(subject || "Unknown", catalog || "Unknown"),
+        fetchUWFlowProfRatings(c.instructor || "")
       ]);
       return { ...c, time: c.time || "", courseRatings, profRatings };
     }));
@@ -110,7 +110,7 @@ router.post("/planner/workload/analyze", async (req, res) => {
         const curr = dailyCourses[i];
         const nxt = dailyCourses[i + 1];
         if (curr.bCode !== "ONLN" && nxt.bCode !== "ONLN") {
-          const wTime = analyzer.getWalkingTime(curr.bCode, curr.bFloor, nxt.bCode, nxt.bFloor);
+          const wTime = getWalkingTime(curr.bCode, curr.bFloor, nxt.bCode, nxt.bFloor);
           const gap = (nxt.start - curr.end) / 60000;
           const stress = wTime > gap ? "impossible" : (wTime > 15 || gap - wTime < 5) ? "high" : "low";
 
@@ -120,7 +120,7 @@ router.post("/planner/workload/analyze", async (req, res) => {
       }
     });
 
-    const finalScore = analyzer.calculateWorkloadScore(data.term, courseResults);
+    const finalScore = calculateWorkloadScore(data.term, courseResults);
     return res.json({ term: data.term, courses: courseResults, score: finalScore });
   } catch (error: any) {
     logger.error({ error }, "Workload analysis failed");

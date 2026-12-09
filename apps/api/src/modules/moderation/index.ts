@@ -13,11 +13,24 @@ import "./subscriptions";
 import reportPost from "./features/report-post";
 import reportComment from "./features/report-comment";
 import { requireAdmin } from "../../shared/http/auth";
-import adminDashboard from "./features/admin/dashboard";
-import adminUsers from "./features/admin/users";
-import adminPosts from "./features/admin/posts";
-import adminComments from "./features/admin/comments";
-import adminReports from "./features/admin/reports";
+import adminGetStatsOverview from "./features/admin/get-stats-overview";
+import adminGetSectionStats from "./features/admin/get-section-stats";
+import adminGetDailyStats from "./features/admin/get-daily-stats";
+import adminListActivity from "./features/admin/list-activity";
+import adminListSections from "./features/admin/list-sections";
+import adminListUsers from "./features/admin/list-users";
+import adminGetUser from "./features/admin/get-user";
+import adminBlockUser from "./features/admin/block-user";
+import adminUnblockUser from "./features/admin/unblock-user";
+import adminListPosts from "./features/admin/list-posts";
+import adminGetPost from "./features/admin/get-post";
+import adminDeletePost from "./features/admin/delete-post";
+import adminHidePost from "./features/admin/hide-post";
+import adminRestorePost from "./features/admin/restore-post";
+import adminListComments from "./features/admin/list-comments";
+import adminDeleteComment from "./features/admin/delete-comment";
+import adminListReports from "./features/admin/list-reports";
+import adminDismissReport from "./features/admin/dismiss-report";
 
 export const moderationModule: IRouter = Router();
 
@@ -27,4 +40,23 @@ moderationModule.use(
 );
 
 moderationModule.use("/admin", requireAdmin);
-moderationModule.use(adminDashboard, adminUsers, adminPosts, adminComments, adminReports);
+moderationModule.use(
+  adminGetStatsOverview,
+  adminGetSectionStats,
+  adminGetDailyStats,
+  adminListActivity,
+  adminListSections,
+  adminListUsers,
+  adminGetUser,
+  adminBlockUser,
+  adminUnblockUser,
+  adminListPosts,
+  adminGetPost,
+  adminDeletePost,
+  adminHidePost,
+  adminRestorePost,
+  adminListComments,
+  adminDeleteComment,
+  adminListReports,
+  adminDismissReport,
+);

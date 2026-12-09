@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, commentsTable, usersTable } from "@workspace/db";
+import { db, commentsTable } from "@workspace/db";
 import { hideCommentThread } from "../domain/comment-removal";
 import { eq } from "drizzle-orm";
+import { canRemoveContent } from "../domain/content-visibility";
+import { isAdministrator } from "../../identity/public";
 
 const router: IRouter = Router();
 
@@ -30,14 +32,7 @@ router.delete("/comments/:id", async (req, res) => {
     return;
   }
 
-  const [user] = await db
-    .select({ isAdmin: usersTable.isAdmin })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-
-  const allowed = comment.authorId === userId || user?.isAdmin;
-  if (!allowed) {
+  if (!canRemoveContent(comment, { id: userId, isAdmin: await isAdministrator(userId) })) {
     res.status(403).json({ message: "Forbidden" });
     return;
   }

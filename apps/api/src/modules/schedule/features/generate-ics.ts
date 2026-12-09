@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import { generateICS } from "../domain/ics-generator";
-import { courses } from "@workspace/db/schema";
 
 const router: IRouter = Router();
 

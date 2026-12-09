@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, bookmarksTable, likesTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
+import { visiblePosts, visibleComments } from "../domain/content-visibility";
 
 const router: IRouter = Router();
 
@@ -30,7 +31,7 @@ router.get("/posts/activity", async (req, res) => {
       isLiked: userId ? sql<boolean>`EXISTS(SELECT 1 FROM ${likesTable} WHERE post_id = ${postsTable.id} AND user_id = ${userId})` : sql<boolean>`false`,
     })
     .from(postsTable)
-    .where(and(eq(postsTable.authorId, userId), sql`${postsTable.status} != 'hidden'`));
+    .where(and(eq(postsTable.authorId, userId), visiblePosts()));
 
   const userComments = await db
     .select({
@@ -51,7 +52,7 @@ router.get("/posts/activity", async (req, res) => {
     })
     .from(commentsTable)
     .leftJoin(postsTable, eq(commentsTable.postId, postsTable.id))
-    .where(and(eq(commentsTable.authorId, userId), sql`${commentsTable.status} != 'hidden'`));
+    .where(and(eq(commentsTable.authorId, userId), visibleComments()));
 
   const combined = [...userPosts, ...userComments].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),

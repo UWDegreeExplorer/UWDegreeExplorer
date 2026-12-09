@@ -47,11 +47,6 @@ export function currentUserId(req: Request): number {
   return id;
 }
 
-export function publicAuthorName(opts: { isAnonymous: boolean; realName: string | null }): string {
-  if (opts.isAnonymous || !opts.realName) return "Anonymous";
-  return opts.realName;
-}
-
 /**
  * Same as `requireAuth`, but answers with `{ error }` — the response shape
  * used by the planner/degree endpoints.

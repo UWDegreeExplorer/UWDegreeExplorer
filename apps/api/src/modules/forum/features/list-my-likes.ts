@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, likesTable, postsTable, commentsTable, usersTable, bookmarksTable } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { listedAuthorName } from "../domain/author-display";
+import { visiblePosts, visibleComments } from "../domain/content-visibility";
 
 const router: IRouter = Router();
 
@@ -31,7 +33,7 @@ router.get("/likes/me", async (req, res) => {
     .from(likesTable)
     .innerJoin(postsTable, eq(likesTable.postId, postsTable.id))
     .leftJoin(usersTable, eq(postsTable.authorId, usersTable.id))
-    .where(and(eq(likesTable.userId, userId), sql`${postsTable.status} != 'hidden'`))
+    .where(and(eq(likesTable.userId, userId), visiblePosts()))
     .orderBy(desc(likesTable.createdAt));
 
   const likedComments = await db
@@ -50,19 +52,19 @@ router.get("/likes/me", async (req, res) => {
     .from(likesTable)
     .innerJoin(commentsTable, eq(likesTable.commentId, commentsTable.id))
     .leftJoin(usersTable, eq(commentsTable.authorId, usersTable.id))
-    .where(and(eq(likesTable.userId, userId), sql`${commentsTable.status} != 'hidden'`))
+    .where(and(eq(likesTable.userId, userId), visibleComments()))
     .orderBy(desc(likesTable.createdAt));
 
   res.json({
     posts: likedPosts.map(p => ({
       ...p,
-      authorName: p.isAnonymous ? "Anonymous" : (p.authorName ?? p.authorNameSnapshot),
+      authorName: listedAuthorName(p),
       createdAt: p.createdAt.toISOString(),
       likedAt: p.likedAt.toISOString(),
     })),
     comments: likedComments.map(c => ({
       ...c,
-      authorName: c.isAnonymous ? "Anonymous" : (c.authorName ?? c.authorNameSnapshot),
+      authorName: listedAuthorName(c),
       createdAt: c.createdAt.toISOString(),
       likedAt: c.likedAt.toISOString(),
     })),

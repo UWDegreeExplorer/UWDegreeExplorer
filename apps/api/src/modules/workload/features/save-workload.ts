@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { courses, userWorkloads } from "@workspace/db/schema";
+import { userWorkloads } from "@workspace/db/schema";
 
 const router: IRouter = Router();
 

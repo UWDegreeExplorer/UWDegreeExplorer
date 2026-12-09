@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { userCourseGrades, userSchedules } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { userCourseGrades } from "@workspace/db/schema";
+import { listSavedSchedules } from "../../schedule/public";
 import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
@@ -13,10 +13,7 @@ router.post("/planner/grades/sync", async (req, res) => {
 
   try {
     // Get all schedules
-    const schedules = await db
-      .select()
-      .from(userSchedules)
-      .where(eq(userSchedules.userId, userId));
+    const schedules = await listSavedSchedules(userId);
 
     for (const schedule of schedules) {
       const courses = (schedule.data as any[]) || [];

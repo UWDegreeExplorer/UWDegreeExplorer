@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { courses, courseVersions, courseRequirements, courseOfferings } from "@workspace/db/schema";
-import { eq, or, and, sql, not } from "drizzle-orm";
-import * as analyzer from "../../planner/domain/workload-analyzer";
+import { eq, and, sql } from "drizzle-orm";
+import { fetchUWFlowRatings } from "../infrastructure/uwflow-ratings";
 
 const router: IRouter = Router();
 
@@ -59,7 +59,7 @@ router.get("/planner/courses/:id", async (req, res) => {
     const { course, version, requirements } = courseData[0];
 
     // 2. Fetch community ratings from UWFlow asynchronously
-    const uwflowRating = await analyzer.fetchUWFlowRatings(
+    const uwflowRating = await fetchUWFlowRatings(
       course.subjectCode || "",
       course.catalogNumber || ""
     );

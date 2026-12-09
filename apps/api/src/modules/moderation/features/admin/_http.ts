@@ -1,6 +1,6 @@
 import type { Response } from "express";
 import { ModerationRuleViolation } from "../../domain/moderation-policy";
-import { NotFound } from "../../application/commands";
+import { NotFound } from "../../application/errors";
 
 /** Parses a positive integer route/query parameter. */
 export function intParam(value: unknown): number | null {

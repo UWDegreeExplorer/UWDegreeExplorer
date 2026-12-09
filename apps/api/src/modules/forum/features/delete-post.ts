@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, usersTable } from "@workspace/db";
+import { db, postsTable } from "@workspace/db";
 import { removePost } from "../domain/post-removal";
 import { eq } from "drizzle-orm";
+import { canRemoveContent } from "../domain/content-visibility";
+import { isAdministrator } from "../../identity/public";
 
 const router: IRouter = Router();
 
@@ -24,13 +26,7 @@ router.delete("/posts/:id", async (req, res) => {
     return;
   }
 
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-
-  if (post.authorId !== userId && !user?.isAdmin) {
+  if (!canRemoveContent(post, { id: userId, isAdmin: await isAdministrator(userId) })) {
     res.status(403).json({ message: "Forbidden" });
     return;
   }

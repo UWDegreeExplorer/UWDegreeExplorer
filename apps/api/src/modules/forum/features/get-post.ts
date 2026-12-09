@@ -1,6 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable, postViewsTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
+import { snapshotAuthorName } from "../domain/author-display";
+import { visibleComments, canViewPost } from "../domain/content-visibility";
+import { isAdministrator } from "../../identity/public";
 
 const router: IRouter = Router();
 
@@ -13,15 +16,7 @@ router.get("/posts/:id", async (req, res) => {
 
   const sessionUserId = req.session.userId ?? null;
 
-  let viewerIsAdmin = false;
-  if (sessionUserId) {
-    const [viewer] = await db
-      .select({ isAdmin: usersTable.isAdmin })
-      .from(usersTable)
-      .where(eq(usersTable.id, sessionUserId))
-      .limit(1);
-    viewerIsAdmin = viewer?.isAdmin ?? false;
-  }
+  const viewerIsAdmin = sessionUserId ? await isAdministrator(sessionUserId) : false;
 
   const [postData] = await db
     .select({
@@ -34,7 +29,7 @@ router.get("/posts/:id", async (req, res) => {
     .limit(1);
   const post = postData ? { ...postData.post, isStudentVerified: postData.isStudentVerified } : null;
 
-  if (!post || (post.status === "hidden" && !viewerIsAdmin && post.authorId !== sessionUserId)) {
+  if (!post || !canViewPost(post, { id: sessionUserId, isAdmin: viewerIsAdmin })) {
     res.status(404).json({ message: "Post not found" });
     return;
   }
@@ -62,7 +57,7 @@ router.get("/posts/:id", async (req, res) => {
       eq(likesTable.commentId, commentsTable.id),
       eq(likesTable.userId, sessionUserId || -1)
     ))
-    .where(and(eq(commentsTable.postId, id), sql`${commentsTable.status} != 'hidden'`))
+    .where(and(eq(commentsTable.postId, id), visibleComments()))
     .orderBy(commentsTable.createdAt);
 
   const comments = commentsData.map(c => ({ 
@@ -109,14 +104,14 @@ router.get("/posts/:id", async (req, res) => {
       ...post,
       ...finalMetadata,
       authorId: (post.isAnonymous && post.authorId !== sessionUserId && !viewerIsAdmin) ? null : post.authorId,
-      authorName: post.isAnonymous ? "Anonymous" : (post.authorId ? post.authorNameSnapshot : "Deleted User"),
+      authorName: snapshotAuthorName(post),
       createdAt: post.createdAt.toISOString(),
       canDelete,
     },
     comments: comments.map((c: any) => ({
       ...c,
       authorId: (c.isAnonymous && c.authorId !== sessionUserId && !viewerIsAdmin) ? null : c.authorId,
-      authorName: c.isAnonymous ? "Anonymous" : (c.authorId ? c.authorNameSnapshot : "Deleted User"),
+      authorName: snapshotAuthorName(c),
       createdAt: c.createdAt.toISOString(),
     })),
   });

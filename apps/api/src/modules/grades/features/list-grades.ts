@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { userCourseGrades, userGradeComponents, userSchedules } from "@workspace/db/schema";
+import { userCourseGrades, userGradeComponents } from "@workspace/db/schema";
+import { listSavedSchedules } from "../../schedule/public";
 import { eq, sql, inArray } from "drizzle-orm";
 import { logger } from "../../../shared/infrastructure/logger";
 
@@ -54,10 +55,7 @@ router.get("/planner/grades", async (req, res) => {
     };
 
     // Get all current schedule course codes for reference
-    const schedules = await db
-      .select()
-      .from(userSchedules)
-      .where(eq(userSchedules.userId, userId));
+    const schedules = await listSavedSchedules(userId);
     
     const activeCourseMap = new Set();
     schedules.forEach(s => {

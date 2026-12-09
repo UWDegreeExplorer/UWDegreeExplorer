@@ -2,7 +2,8 @@ import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable } from "@workspace/db";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { ListPostsQueryParams } from "@workspace/api-zod";
-import { excerpt } from "../domain/sections";
+import { listedAuthorName } from "../domain/author-display";
+import { visiblePosts } from "../domain/content-visibility";
 
 const router: IRouter = Router();
 
@@ -14,7 +15,7 @@ router.get("/posts", async (req, res) => {
   }
   const { section, search, authorId } = parsed.data;
 
-  const filters = [sql`${postsTable.status} != 'hidden'`];
+  const filters = [visiblePosts()];
   if (section) filters.push(eq(postsTable.section, section));
   if (authorId) filters.push(eq(postsTable.authorId, Number(authorId)));
   if (search && search.trim().length > 0) {
@@ -63,7 +64,7 @@ router.get("/posts", async (req, res) => {
       return {
         ...r,
         authorId: (r.isAnonymous && !isOwner) ? null : r.authorId,
-        authorName: r.isAnonymous ? "Anonymous" : (r.authorName ?? r.authorNameSnapshot),
+        authorName: listedAuthorName(r),
         excerpt: "",
         commentCount: Number(r.commentCount),
         bookmarkCount: Number(r.bookmarkCount),

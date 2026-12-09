@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { db, conversationParticipantsTable, usersTable, postsTable, commentsTable, connectRequestsTable } from "@workspace/db";
+import { db, conversationParticipantsTable, usersTable, connectRequestsTable } from "@workspace/db";
+import { findPostAuthorship, findCommentAuthorship } from "../../forum/public";
 import { publish } from "../../../shared/events/event-bus";
-import { eq, and, sql, aliasedTable, or } from "drizzle-orm";
+import { eq, and, sql, aliasedTable } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -23,40 +24,12 @@ router.post("/dm/connect-requests", async (req, res) => {
   const { sourcePostId, sourceCommentId } = parsed.data;
 
   // 1. Find target user from post/comment
-  let targetUserId: number | null = null;
-  let isAnonymous = false;
-  let postTitle = "";
-
-  if (sourceCommentId) {
-    const [comment] = await db
-      .select({ 
-        authorId: commentsTable.authorId, 
-        isAnonymous: commentsTable.isAnonymous,
-        postTitle: postsTable.title 
-      })
-      .from(commentsTable)
-      .innerJoin(postsTable, eq(commentsTable.postId, postsTable.id))
-      .where(and(eq(commentsTable.id, sourceCommentId), eq(commentsTable.postId, sourcePostId)))
-      .limit(1);
-    
-    if (comment) {
-      targetUserId = comment.authorId;
-      isAnonymous = !!comment.isAnonymous;
-      postTitle = comment.postTitle;
-    }
-  } else {
-    const [post] = await db
-      .select({ authorId: postsTable.authorId, isAnonymous: postsTable.isAnonymous, title: postsTable.title })
-      .from(postsTable)
-      .where(eq(postsTable.id, sourcePostId))
-      .limit(1);
-    
-    if (post) {
-      targetUserId = post.authorId;
-      isAnonymous = !!post.isAnonymous;
-      postTitle = post.title;
-    }
-  }
+  const source = sourceCommentId
+    ? await findCommentAuthorship(sourceCommentId, sourcePostId)
+    : await findPostAuthorship(sourcePostId);
+  const targetUserId = source?.authorId ?? null;
+  const isAnonymous = source?.isAnonymous ?? false;
+  const postTitle = source?.postTitle ?? "";
 
   if (!targetUserId || !isAnonymous) {
     res.status(400).json({ message: "This content is not anonymous or author not found" });

@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, postsTable, commentsTable, usersTable, bookmarksTable, likesTable } from "@workspace/db";
 import { eq, desc, sql, and } from "drizzle-orm";
+import { listedAuthorName } from "../domain/author-display";
+import { visiblePosts } from "../domain/content-visibility";
 
 const router: IRouter = Router();
 
@@ -33,12 +35,12 @@ router.get("/posts/bookmarks", async (req, res) => {
     .from(bookmarksTable)
     .innerJoin(postsTable, eq(bookmarksTable.postId, postsTable.id))
     .leftJoin(usersTable, eq(postsTable.authorId, usersTable.id))
-    .where(and(eq(bookmarksTable.userId, userId), sql`${postsTable.status} != 'hidden'`))
+    .where(and(eq(bookmarksTable.userId, userId), visiblePosts()))
     .orderBy(desc(bookmarksTable.createdAt));
 
   res.json(rows.map(r => ({
     ...r,
-    authorName: r.isAnonymous ? "Anonymous" : (r.authorName ?? r.authorNameSnapshot),
+    authorName: listedAuthorName(r),
     excerpt: r.body.slice(0, 160) + (r.body.length > 160 ? "..." : ""),
     commentCount: Number(r.commentCount),
     bookmarkCount: Number(r.bookmarkCount),
