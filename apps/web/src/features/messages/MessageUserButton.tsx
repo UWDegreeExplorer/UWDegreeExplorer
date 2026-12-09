@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCustomMutation, useGetCurrentUser } from "@workspace/api-client-react";
+import { useGetCurrentUser, useOpenConversation, useSendConnectRequest } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -31,23 +31,24 @@ export function MessageUserButton({
   const { toast } = useToast();
   const [hasRequested, setHasRequested] = useState(false);
 
-  const { mutate: createConversation, isPending: isStartingDM } = useCustomMutation<any, any>("/dm/conversations", {
-    fetchOptions: { method: "POST" },
-    onSuccess: (data) => {
-      onOpenConversation(data.id);
-    },
-    onError: (err: any) => {
-      toast({
-        variant: "destructive",
-        title: "Could not start conversation",
-        description: err.message || "Something went wrong.",
-      });
+  const { mutate: openConversation, isPending: isStartingDM } = useOpenConversation({
+    mutation: {
+      onSuccess: (data) => {
+        onOpenConversation(data.id);
+      },
+      onError: (err: any) => {
+        toast({
+          variant: "destructive",
+          title: "Could not start conversation",
+          description: err.message || "Something went wrong.",
+        });
+      },
     },
   });
 
-  const { mutate: createConnectRequest, isPending: isRequesting } = useCustomMutation<any, any>("/dm/connect-requests", {
-    fetchOptions: { method: "POST" },
-    onSuccess: (data: any) => {
+  const { mutate: sendConnectRequest, isPending: isRequesting } = useSendConnectRequest({
+    mutation: {
+    onSuccess: (data) => {
       if (data?.conversationId) {
         onOpenConversation(data.conversationId);
       } else {
@@ -65,6 +66,7 @@ export function MessageUserButton({
         description: err.message || "Something went wrong.",
       });
     },
+    },
   });
 
   // Rules for showing the button
@@ -74,10 +76,10 @@ export function MessageUserButton({
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isAnonymous) {
-      createConnectRequest({ sourcePostId, sourceCommentId });
+      sendConnectRequest({ data: { sourcePostId, sourceCommentId } });
     } else {
       if (!targetUserId) return;
-      createConversation({ targetUserId });
+      openConversation({ data: { targetUserId } });
     }
   };
 

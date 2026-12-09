@@ -1403,6 +1403,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+  /planner/audit/parse-transcript:
+    post:
+      operationId: parseTranscript
+      tags:
+        - degree
+        - upload
+      summary: Extract course lines from a transcript PDF
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - transcript
+              properties:
+                transcript:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Transcript as editor text
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - transcriptText
+                properties:
+                  transcriptText:
+                    type: string
 components:
   schemas:
     HealthStatus:
@@ -2013,7 +2044,9 @@ components:
           type:
             - object
             - "null"
-          additionalProperties: true
+          properties:
+            excerpt:
+              type: string
         isRead:
           type: boolean
         createdAt:
@@ -2381,6 +2414,10 @@ components:
           type:
             - number
             - "null"
+      required:
+        - liked
+        - easy
+        - useful
     CourseDetail:
       type: object
       required:

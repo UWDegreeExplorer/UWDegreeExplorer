@@ -8,11 +8,11 @@
 
 export interface Ratings {
   /** @nullable */
-  liked?: number | null;
+  liked: number | null;
   /** @nullable */
-  easy?: number | null;
+  easy: number | null;
   /** @nullable */
-  useful?: number | null;
+  useful: number | null;
   /** @nullable */
   clear?: number | null;
   /** @nullable */

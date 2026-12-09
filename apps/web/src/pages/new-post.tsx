@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { 
-  useGetCurrentUser, 
-  useCreatePost, 
-  getListPostsQueryKey, 
+import {
+  useGetCurrentUser,
+  useCreatePost,
+  getListPostsQueryKey,
   getGetSectionStatsQueryKey,
   getGetRecentActivityQueryKey,
-  useCustomFetch,
-  useCustomMutation,
-  customFetch,
-  Section 
+  Section,
+  useSaveDraft,
+  deleteDraft,
+  getListDraftsQueryKey,
+  useListDrafts,
+  type DraftInput,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -54,21 +56,23 @@ export default function NewPost() {
   const draftIdParam = searchParams.get("draftId");
   const draftId = draftIdParam ? Number(draftIdParam) : null;
 
-  const { data: draft, isLoading: isLoadingDraft } = useCustomFetch<any>(`/drafts`, {
-    enabled: !!draftId,
+  const { data: draft, isLoading: isLoadingDraft } = useListDrafts({
+    query: { queryKey: getListDraftsQueryKey(), enabled: !!draftId },
   });
 
-  const { mutate: saveDraft, isPending: isSavingDraft } = useCustomMutation<any, any>("/drafts", {
-    fetchOptions: { method: "POST" },
+  const { mutate: saveDraftMutation, isPending: isSavingDraft } = useSaveDraft({
+    mutation: {
     onSuccess: (saved) => {
       toast({ title: "Draft saved" });
       if (!draftId) {
          // If it's a new draft, we should update the URL to include the ID so further saves update it
          setLocation(`/new?draftId=${saved.id}`);
       }
-      queryClient.invalidateQueries({ queryKey: ["/drafts"] });
-    }
+      queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
+    },
+    },
   });
+  const saveDraft = (data: DraftInput) => saveDraftMutation({ data });
 
   const form = useForm<z.infer<typeof postSchema>>({
     resolver: zodResolver(postSchema),
@@ -85,7 +89,7 @@ export default function NewPost() {
     if (draftId && draft) {
       // Find the draft by ID in the list (or if the endpoint returns a single item)
       // Actually /api/drafts returns an array. Let's assume we find it.
-      const d = Array.isArray(draft) ? draft.find((x: any) => x.id === draftId) : draft;
+      const d = draft.find((x) => x.id === draftId);
       if (d) {
         form.reset({
           section: d.section as any,
@@ -134,8 +138,8 @@ export default function NewPost() {
         onSuccess: async (post) => {
           // If we published a draft, delete it
           if (draftId) {
-            await customFetch(`/api/drafts/${draftId}`, { method: "DELETE" });
-            queryClient.invalidateQueries({ queryKey: ["/drafts"] });
+            await deleteDraft(draftId);
+            queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
           }
           queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetSectionStatsQueryKey() });

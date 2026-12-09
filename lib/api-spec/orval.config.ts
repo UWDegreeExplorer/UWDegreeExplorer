@@ -44,6 +44,9 @@ export default defineConfig({
   zod: {
     input: {
       target: "./openapi.yaml",
+      // File uploads are validated by multer on the server, and File/Blob
+      // types don't exist in this Node-only package.
+      filters: { mode: "exclude", tags: ["upload"] },
       override: {
         transformer: titleTransformer,
       },

@@ -598,7 +598,9 @@ export const ListNotificationsResponseItem = zod.object({
   "commentId": zod.number().nullish(),
   "connectRequestId": zod.string().nullish(),
   "conversationId": zod.string().nullish(),
-  "metadata": zod.record(zod.string(), zod.unknown()).nullish(),
+  "metadata": zod.object({
+  "excerpt": zod.string().optional()
+}).nullish(),
   "isRead": zod.boolean(),
   "createdAt": zod.coerce.date(),
   "postDeleted": zod.boolean()
@@ -882,9 +884,9 @@ export const GetCourseResponse = zod.object({
   "antireqRaw": zod.string(),
   "offeringHistory": zod.array(zod.string()),
   "uwflowRating": zod.union([zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),zod.null()]).optional()
@@ -1040,16 +1042,16 @@ export const AnalyzeWorkloadResponse = zod.object({
   "instructor": zod.string().nullable(),
   "isOnline": zod.boolean(),
   "courseRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),
   "profRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),
@@ -1084,16 +1086,16 @@ export const SaveWorkloadBody = zod.object({
   "instructor": zod.string().nullable(),
   "isOnline": zod.boolean(),
   "courseRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),
   "profRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),
@@ -1128,16 +1130,16 @@ export const GetWorkloadResponse = zod.object({
   "instructor": zod.string().nullable(),
   "isOnline": zod.boolean(),
   "courseRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),
   "profRatings": zod.object({
-  "liked": zod.number().nullish(),
-  "easy": zod.number().nullish(),
-  "useful": zod.number().nullish(),
+  "liked": zod.number().nullable(),
+  "easy": zod.number().nullable(),
+  "useful": zod.number().nullable(),
   "clear": zod.number().nullish(),
   "engaging": zod.number().nullish()
 }),

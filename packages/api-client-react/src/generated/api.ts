@@ -65,6 +65,8 @@ import type {
   OkResponse,
   OpenConversationBody,
   ParseScheduleBody,
+  ParseTranscript200,
+  ParseTranscriptBody,
   ParsedSchedule,
   Post,
   PostDetail,
@@ -5200,5 +5202,78 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteCourseGradeMutationOptions(options));
+    }
+
+/**
+ * @summary Extract course lines from a transcript PDF
+ */
+export const getParseTranscriptUrl = () => {
+
+
+
+
+  return `/api/planner/audit/parse-transcript`
+}
+
+export const parseTranscript = async (parseTranscriptBody: ParseTranscriptBody, options?: RequestInit): Promise<ParseTranscript200> => {
+    const formData = new FormData();
+formData.append(`transcript`, parseTranscriptBody.transcript);
+
+  return customFetch<ParseTranscript200>(getParseTranscriptUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body:
+      formData,
+  }
+);}
+
+
+
+
+export const getParseTranscriptMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof parseTranscript>>, TError,{data: BodyType<ParseTranscriptBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof parseTranscript>>, TError,{data: BodyType<ParseTranscriptBody>}, TContext> => {
+
+const mutationKey = ['parseTranscript'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof parseTranscript>>, {data: BodyType<ParseTranscriptBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  parseTranscript(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ParseTranscriptMutationResult = NonNullable<Awaited<ReturnType<typeof parseTranscript>>>
+    export type ParseTranscriptMutationBody = BodyType<ParseTranscriptBody>
+    export type ParseTranscriptMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Extract course lines from a transcript PDF
+ */
+export const useParseTranscript = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof parseTranscript>>, TError,{data: BodyType<ParseTranscriptBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof parseTranscript>>,
+        TError,
+        {data: BodyType<ParseTranscriptBody>},
+        TContext
+      > => {
+      return useMutation(getParseTranscriptMutationOptions(options));
     }
 

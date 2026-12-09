@@ -1,5 +1,5 @@
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useGetCourse, getGetCourseQueryKey } from "@workspace/api-client-react";
 import {
   Sheet,
   SheetContent,
@@ -131,16 +131,8 @@ export const CourseDetailSheet: React.FC<CourseDetailSheetProps> = ({
 
     return parts;
   };
-  const { data: course, isLoading, error } = useQuery<CourseDetail>({
-    queryKey: ["course-detail", courseId],
-    queryFn: async () => {
-      if (!courseId) return null;
-      const baseUrl = import.meta.env.VITE_API_URL || "";
-      const res = await fetch(`${baseUrl}/api/planner/courses/${courseId}`);
-      if (!res.ok) throw new Error("Failed to fetch course details");
-      return res.json();
-    },
-    enabled: !!courseId && open,
+  const { data: course, isLoading, error } = useGetCourse(courseId ?? "", {
+    query: { queryKey: getGetCourseQueryKey(courseId ?? ""), enabled: !!courseId && open },
   });
 
   return (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import ForceGraph2D from "react-force-graph-2d";
-import { useQuery } from "@tanstack/react-query";
+import { useGetBreadthGraph } from "@workspace/api-client-react";
 import { Loader2, Info, Maximize2, Minimize2, ZoomIn, ZoomOut, Filter, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,24 +42,9 @@ export const BreadthConstellation: React.FC = () => {
   const [hoverNode, setHoverNode] = useState<any>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const { data: graphData, isLoading } = useQuery<GraphData>({
-    queryKey: ["breadth-graph", selectedCategory],
-    queryFn: async () => {
-      const baseUrl = import.meta.env.VITE_API_URL || "";
-      const fullUrl = baseUrl 
-        ? (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl) + "/api/planner/breadth/graph"
-        : "/api/planner/breadth/graph";
-        
-      const url = new URL(fullUrl, window.location.origin);
-      if (selectedCategory) url.searchParams.append("category", selectedCategory);
-      
-      const res = await fetch(url.toString());
-      if (!res.ok) throw new Error("Failed to fetch graph data");
-      const data = await res.json();
-      console.log("[Graph Data]", data);
-      return data;
-    }
-  });
+  const { data: graphData, isLoading } = useGetBreadthGraph(
+    selectedCategory ? { category: selectedCategory } : undefined,
+  );
 
   // Calculate node values (size) based on degree (number of connections)
   const processedData = React.useMemo(() => {

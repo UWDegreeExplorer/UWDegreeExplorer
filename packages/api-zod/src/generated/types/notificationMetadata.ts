@@ -9,4 +9,6 @@
 /**
  * @nullable
  */
-export type NotificationMetadata = { [key: string]: unknown } | null;
+export type NotificationMetadata = {
+  excerpt?: string;
+} | null;

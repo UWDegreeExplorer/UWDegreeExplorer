@@ -6,9 +6,12 @@ import {
   useGetCurrentUser,
   useUpdateCurrentUser,
   getGetCurrentUserQueryKey,
+  sendVerificationCode,
+  verifyStudentCode,
+  changePassword,
+  deleteAccount,
 } from "@workspace/api-client-react";
 import { Settings, Sun, Moon, Monitor, Loader2, ShieldCheck, Lock } from "lucide-react";
-import { customFetch } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -121,11 +124,7 @@ export function SettingsPane() {
     const fullEmail = `${verifyEmailPrefix.trim()}@uwaterloo.ca`;
     setIsVerifying(true);
     try {
-      await customFetch("/api/auth/student-verification/send-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: fullEmail })
-      });
+      await sendVerificationCode({ email: fullEmail });
       setVerifyStep("code");
       toast({ title: "Code sent", description: `Check ${fullEmail} for the verification code.` });
     } catch (err: any) {
@@ -138,11 +137,7 @@ export function SettingsPane() {
   const handleVerifyCode = async () => {
     setIsVerifying(true);
     try {
-      await customFetch("/api/auth/student-verification/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: verifyCode })
-      });
+      await verifyStudentCode({ code: verifyCode });
       toast({ title: "Verification successful", description: "Your student email has been bound." });
       queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
     } catch (err: any) {
@@ -159,11 +154,7 @@ export function SettingsPane() {
     }
     setIsChangingPassword(true);
     try {
-      await customFetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
+      await changePassword({ currentPassword, newPassword });
       toast({ title: "Success", description: "Password updated successfully." });
       setIsPasswordDialogOpen(false);
       setCurrentPassword("");
@@ -177,7 +168,7 @@ export function SettingsPane() {
 
   const handleDeleteAccount = async () => {
     try {
-      await customFetch("/api/auth/me", { method: "DELETE" });
+      await deleteAccount();
       toast({ title: "Account deleted", description: "Your account has been permanently removed." });
       setLocation("/login");
       window.location.reload();

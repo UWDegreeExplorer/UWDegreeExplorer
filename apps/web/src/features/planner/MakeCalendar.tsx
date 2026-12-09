@@ -18,32 +18,21 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { customFetch, useGetCurrentUser } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  listSchedules,
+  parseSchedule,
+  saveSchedule,
+  getSchedule,
+  deleteSchedule as deleteSavedSchedule,
+  generateIcs,
+  type ParsedSchedule,
+  type TermStamp,
+} from "@workspace/api-client-react";
 import { LoginRequired } from "@/components/shared/LoginRequired";
 
-interface ParsedCourse {
-  courseCode: string;
-  type: string;
-  section: string;
-  days: string[];
-  startTime: string;
-  endTime: string;
-  room: string;
-  instructor: string | null;
-  startDate: string;
-  endDate: string;
-  isOnline: boolean;
-}
-
-interface ParseResult {
-  term: string;
-  courses: ParsedCourse[];
-}
-
-interface SavedTerm {
-  term: string;
-  updatedAt: string;
-}
+type ParseResult = ParsedSchedule;
+type SavedTerm = TermStamp;
 
 const dayMap: Record<string, string> = {
   MO: "M",
@@ -67,7 +56,7 @@ export function MakeCalendar() {
   const fetchSavedSchedules = async () => {
     setIsLoadingSchedules(true);
     try {
-      const data = await customFetch<SavedTerm[]>("/api/planner/schedules");
+      const data = await listSchedules();
       setSavedTerms(data);
     } catch (error) {
       console.error("Failed to fetch saved schedules", error);
@@ -97,19 +86,13 @@ export function MakeCalendar() {
     
     setIsParsing(true);
     try {
-      const data = await customFetch<ParseResult>("/api/planner/parse-schedule", {
-        method: "POST",
-        body: JSON.stringify({ text: scheduleText }),
-      });
+      const data = await parseSchedule({ text: scheduleText });
       
       setResult(data);
       setScheduleText("");
       
       try {
-        await customFetch("/api/planner/schedules", {
-          method: "POST",
-          body: JSON.stringify({ term: data.term, courses: data.courses }),
-        });
+        await saveSchedule({ term: data.term, courses: data.courses });
         fetchSavedSchedules();
       } catch (e) {}
 
@@ -130,7 +113,7 @@ export function MakeCalendar() {
 
   const loadSavedSchedule = async (term: string) => {
     try {
-      const data = await customFetch<any>(`/api/planner/schedules/${encodeURIComponent(term)}`);
+      const data = await getSchedule(term);
       setResult({ term: data.term, courses: data.data });
     } catch (error) {
       toast({ title: "Error", description: "Failed to load schedule.", variant: "destructive" });
@@ -142,9 +125,7 @@ export function MakeCalendar() {
     if (!confirm(`Delete ${term}?`)) return;
 
     try {
-      await customFetch(`/api/planner/schedules/${encodeURIComponent(term)}`, {
-        method: "DELETE",
-      });
+      await deleteSavedSchedule(term);
       setSavedTerms(prev => prev.filter(t => t.term !== term));
       if (result?.term === term) setResult(null);
     } catch (error) {
@@ -156,11 +137,9 @@ export function MakeCalendar() {
     if (!result) return;
     setIsGenerating(true);
     try {
-      const blob = await customFetch<Blob>("/api/planner/generate-ics", {
-        method: "POST",
-        body: JSON.stringify({ courses: result.courses }),
-        responseType: "blob",
-      });
+      // text/calendar is inferred as text by the shared fetcher; wrap it either way.
+      const ics: Blob | string = await generateIcs({ courses: result.courses });
+      const blob = ics instanceof Blob ? ics : new Blob([ics], { type: "text/calendar" });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

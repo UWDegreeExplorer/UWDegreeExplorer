@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useGoogleLogin as useGoogleOAuth } from "@react-oauth/google";
-import { 
-  useRegisterUser, 
-  getGetCurrentUserQueryKey, 
-  customFetch,
+import {
+  useRegisterUser,
+  getGetCurrentUserQueryKey,
   useGoogleLogin as useBackendGoogleLogin,
+  requestRegistrationCode,
+  completeRegistration,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -143,11 +144,7 @@ export default function Register() {
       return;
     }
     try {
-      await customFetch("/api/auth/register/send-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...apiValues, recaptchaToken }),
-      });
+      await requestRegistrationCode({ ...apiValues, recaptchaToken });
       setStep("verify");
       toast({
         title: "Code sent",
@@ -194,14 +191,7 @@ export default function Register() {
     }
     setIsVerifying(true);
     try {
-      await customFetch("/api/auth/register/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          email: form.getValues().email,
-          code: verificationCode 
-        }),
-      });
+      await completeRegistration({ email: form.getValues().email, code: verificationCode });
       queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
       toast({
         title: "Registration successful",

@@ -1,6 +1,27 @@
 import { useState, useMemo, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useGetPost, useDeletePost, useGetCurrentUser, useCreateComment, useCustomMutation, customFetch, getGetPostQueryKey, getGetRecentActivityQueryKey, getGetSectionStatsQueryKey, getListPostsQueryKey, type Comment, type Section } from "@workspace/api-client-react";
+import {
+  useGetPost,
+  useDeletePost,
+  useGetCurrentUser,
+  useCreateComment,
+  getGetPostQueryKey,
+  getGetRecentActivityQueryKey,
+  getGetSectionStatsQueryKey,
+  getListPostsQueryKey,
+  type Comment,
+  type Section,
+  toggleCommentLike,
+  togglePostLike,
+  useSaveDraft,
+  deleteDraft,
+  useToggleBookmark,
+  getListDraftsQueryKey,
+  getListMyLikesQueryKey,
+  getListBookmarksQueryKey,
+  getListMyActivityQueryKey,
+  type DraftInput,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { relTime, cn } from "@/lib/utils";
 import { SECTION_LABELS } from "@/lib/constants";
@@ -51,7 +72,7 @@ function CommentNode({
       return;
     }
     try {
-      await customFetch(`/api/likes/comments/${comment.id}/toggle`, { method: "POST" });
+      await toggleCommentLike(comment.id);
       queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(postId) });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Error", description: err.message });
@@ -195,14 +216,16 @@ export function ReplyComposer({
   const [anonymous, setAnonymous] = useState(initialAnonymous);
   const [currentDraftId, setCurrentDraftId] = useState<number | null>(initialDraftId);
   const createComment = useCreateComment();
-  const { mutate: saveDraft, isPending: isSavingDraft } = useCustomMutation<any, any>("/drafts", {
-    fetchOptions: { method: "POST" },
-    onSuccess: (saved) => {
-      setCurrentDraftId(saved.id);
-      toast({ title: "Comment draft saved" });
-      queryClient.invalidateQueries({ queryKey: ["/drafts"] });
-    }
+  const { mutate: saveDraftMutation, isPending: isSavingDraft } = useSaveDraft({
+    mutation: {
+      onSuccess: (saved) => {
+        setCurrentDraftId(saved.id);
+        toast({ title: "Comment draft saved" });
+        queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
+      },
+    },
   });
+  const saveDraft = (data: DraftInput) => saveDraftMutation({ data });
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -220,8 +243,8 @@ export function ReplyComposer({
       {
         onSuccess: async () => {
           if (currentDraftId) {
-            await customFetch(`/api/drafts/${currentDraftId}`, { method: "DELETE" });
-            queryClient.invalidateQueries({ queryKey: ["/drafts"] });
+            await deleteDraft(currentDraftId);
+            queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
           }
           setBody("");
           setAnonymous(false);
@@ -343,9 +366,9 @@ export function PostDetailPane({
     setReportTarget({ id, type });
   };
 
-  const { mutate: toggleBookmark, isPending: bookmarkPending } = useCustomMutation<any, any>(`/posts/${postId}/bookmark`, {
-    fetchOptions: { method: "POST" },
-    onSuccess: (res: { bookmarked: boolean }) => {
+  const { mutate: toggleBookmarkMutation, isPending: bookmarkPending } = useToggleBookmark({
+    mutation: {
+    onSuccess: (res) => {
       queryClient.setQueryData(getGetPostQueryKey(postId), (old: any) => {
         if (!old || !old.post) return old;
         return {
@@ -358,9 +381,9 @@ export function PostDetailPane({
         };
       });
 
-      queryClient.invalidateQueries({ queryKey: ["/posts/bookmarks"] });
-      queryClient.invalidateQueries({ queryKey: ["/posts/activity"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
+      queryClient.invalidateQueries({ queryKey: getListBookmarksQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getListMyActivityQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
       
       toast({
         title: res.bookmarked ? "Bookmarked" : "Removed bookmark",
@@ -373,7 +396,8 @@ export function PostDetailPane({
         title: "Bookmark failed",
         description: err.message || "Could not update bookmark status.",
       });
-    }
+    },
+    },
   });
 
   const handleToggleBookmark = () => {
@@ -381,7 +405,7 @@ export function PostDetailPane({
       toast({ title: "Please sign in", description: "You need to be logged in to bookmark items." });
       return;
     }
-    toggleBookmark({});
+    toggleBookmarkMutation({ id: postId });
   };
 
   const handleToggleLike = async () => {
@@ -390,10 +414,10 @@ export function PostDetailPane({
       return;
     }
     try {
-      await customFetch(`/api/likes/posts/${postId}/toggle`, { method: "POST" });
+      await togglePostLike(postId);
       queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(postId) });
       queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-      queryClient.invalidateQueries({ queryKey: ["/likes/me"] });
+      queryClient.invalidateQueries({ queryKey: getListMyLikesQueryKey() });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Error", description: err.message });
     }

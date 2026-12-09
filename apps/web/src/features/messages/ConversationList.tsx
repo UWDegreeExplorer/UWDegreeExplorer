@@ -1,4 +1,4 @@
-import { useCustomFetch } from "@workspace/api-client-react";
+import { useListConversations } from "@workspace/api-client-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Loader2, MessageSquare, Search } from "lucide-react";
 import { relTime } from "@/lib/utils";
@@ -11,7 +11,7 @@ export function ConversationList({
   selectedId: string | null; 
   onSelect: (id: string) => void;
 }) {
-  const { data: conversations, isLoading } = useCustomFetch<any[]>("/dm/conversations");
+  const { data: conversations, isLoading } = useListConversations();
 
   if (isLoading) {
     return (

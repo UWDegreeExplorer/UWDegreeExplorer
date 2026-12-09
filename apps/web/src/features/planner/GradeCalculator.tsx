@@ -29,32 +29,22 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { customFetch, useGetCurrentUser } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  listGrades,
+  syncGrades,
+  getCourseGrade,
+  saveGradeComponent,
+  deleteGradeComponent,
+  deleteCourseGrade,
+  updateCourseGrade,
+  type GradeComponent,
+  type CourseGrade,
+} from "@workspace/api-client-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { LoginRequired } from "@/components/shared/LoginRequired";
 
-interface GradeComponent {
-  id: number;
-  courseGradeId: number;
-  parentId: number | null;
-  name: string;
-  weight: number;
-  score: number | null;
-  isLeaf: boolean;
-  updatedAt?: string | Date;
-}
-
-interface CourseGrade {
-  id: number;
-  term: string;
-  courseCode: string;
-  targetGrade: number;
-  components: GradeComponent[];
-  isActive?: boolean;
-  currentGrade?: number;
-  totalWeight?: number;
-}
 
 export const GradeCalculator: React.FC = () => {
   const { data: userData } = useGetCurrentUser();
@@ -84,7 +74,7 @@ export const GradeCalculator: React.FC = () => {
   const fetchSummaries = async () => {
     setIsLoading(true);
     try {
-      const data = await customFetch<CourseGrade[]>("/api/planner/grades");
+      const data = await listGrades();
       setCourseSummaries(data);
     } catch (err) {
       toast({ title: "Failed to load grades", variant: "destructive" });
@@ -95,7 +85,7 @@ export const GradeCalculator: React.FC = () => {
 
   const handleSync = async () => {
     try {
-      await customFetch("/api/planner/grades/sync", { method: "POST" });
+      await syncGrades();
       await fetchSummaries();
       toast({ title: "Courses Synced", description: "Updated courses from your calendar." });
     } catch (err) {
@@ -106,7 +96,7 @@ export const GradeCalculator: React.FC = () => {
   const loadCourseDetail = async (term: string, code: string) => {
     setIsLoading(true);
     try {
-      const data = await customFetch<CourseGrade>(`/api/planner/grades/${encodeURIComponent(term)}/${encodeURIComponent(code)}`);
+      const data = await getCourseGrade(term, code);
       setSelectedCourse(data);
     } catch (err) {
       toast({ title: "Failed to load course details", variant: "destructive" });
@@ -118,17 +108,13 @@ export const GradeCalculator: React.FC = () => {
   const handleAddComponent = async (parentId: number | null, isLeaf: boolean) => {
     if (!selectedCourse) return;
     try {
-      const newComp = await customFetch<GradeComponent>("/api/planner/grades/components", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          courseGradeId: selectedCourse.id,
-          parentId,
-          name: isLeaf ? "New Item" : "New Category",
-          weight: 0,
-          score: isLeaf ? 0 : null,
-          isLeaf
-        })
+      const newComp = await saveGradeComponent({
+        courseGradeId: selectedCourse.id,
+        parentId,
+        name: isLeaf ? "New Item" : "New Category",
+        weight: 0,
+        score: isLeaf ? 0 : null,
+        isLeaf,
       });
       setSelectedCourse({
         ...selectedCourse,
@@ -141,7 +127,7 @@ export const GradeCalculator: React.FC = () => {
 
   const handleDeleteComponent = async (id: number) => {
     try {
-      await customFetch(`/api/planner/grades/components/${id}`, { method: "DELETE" });
+      await deleteGradeComponent(id);
       setSelectedCourse({
         ...selectedCourse!,
         components: selectedCourse!.components.filter(c => c.id !== id && c.parentId !== id)
@@ -153,11 +139,7 @@ export const GradeCalculator: React.FC = () => {
 
   const handleUpdateComponent = async (comp: GradeComponent) => {
     try {
-      await customFetch("/api/planner/grades/components", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(comp)
-      });
+      await saveGradeComponent(comp);
       setSelectedCourse({
         ...selectedCourse!,
         components: selectedCourse!.components.map(c => c.id === comp.id ? comp : c)
@@ -169,7 +151,7 @@ export const GradeCalculator: React.FC = () => {
 
   const handleDeleteCourse = async (id: number) => {
     try {
-      await customFetch(`/api/planner/grades/course/${id}`, { method: "DELETE" });
+      await deleteCourseGrade(id);
       setCourseSummaries(courseSummaries.filter(c => c.id !== id));
       toast({ title: "Course Removed" });
     } catch (err) {
@@ -180,11 +162,7 @@ export const GradeCalculator: React.FC = () => {
   const handleUpdateTargetGrade = async (val: number) => {
     if (!selectedCourse) return;
     try {
-      const updated = await customFetch<CourseGrade>(`/api/planner/grades/course/${selectedCourse.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetGrade: val })
-      });
+      const updated = await updateCourseGrade(selectedCourse.id, { targetGrade: val });
       setSelectedCourse({
         ...selectedCourse,
         targetGrade: updated.targetGrade

@@ -23,44 +23,25 @@ import {
   Calendar as CalendarIcon
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { customFetch, useGetCurrentUser } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  listWorkloads,
+  listSchedules,
+  analyzeWorkload,
+  saveWorkload,
+  getWorkload,
+  deleteWorkload,
+  getSchedule,
+  type Ratings,
+  type WorkloadCourse,
+  type WorkloadAnalysis,
+} from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { LoginRequired } from "@/components/shared/LoginRequired";
 
-interface Rating {
-  liked: number | null;
-  easy: number | null;
-  useful: number | null;
-  clear?: number | null;
-  engaging?: number | null;
-}
-
-interface Commute {
-  to: string;
-  walk: number;
-  gap: number;
-  stress: "low" | "high" | "impossible";
-  day: string;
-}
-
-interface CourseResult {
-  courseCode: string;
-  type: string;
-  time: string;
-  room: string;
-  instructor: string | null;
-  isOnline: boolean;
-  courseRatings: Rating;
-  profRatings: Rating;
-  individualWorkload: number;
-  commute?: Commute[];
-}
-
-interface AnalysisResult {
-  term: string;
-  courses: CourseResult[];
-  score: number;
-}
+type Rating = Ratings;
+type CourseResult = WorkloadCourse;
+type AnalysisResult = WorkloadAnalysis;
 
 const RatingBar = ({ label, value, icon: Icon, color }: { label: string, value: number | null, icon: any, color: string }) => {
   if (value === null) return null;
@@ -110,8 +91,8 @@ export const WorkloadCalculator: React.FC = () => {
     setIsHistoryLoading(true);
     try {
       const [wData, sData] = await Promise.all([
-        customFetch<{ term: string; score: number; updatedAt: string }[]>("/api/planner/workload"),
-        customFetch<{ term: string; updatedAt: string }[]>("/api/planner/schedules")
+        listWorkloads(),
+        listSchedules(),
       ]);
       setWorkloadHistory(wData);
       setScheduleHistory(sData.filter(s => !wData.some(w => w.term === s.term)));
@@ -139,18 +120,10 @@ export const WorkloadCalculator: React.FC = () => {
     if (!inputText.trim()) return;
     setIsAnalyzing(true);
     try {
-      const data = await customFetch<AnalysisResult>("/api/planner/workload/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: inputText }),
-      });
+      const data = await analyzeWorkload({ text: inputText });
       setResult(data);
       // Auto-save
-      await customFetch<{ success: boolean }>("/api/planner/workload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ term: data.term, courses: data.courses, score: data.score }),
-      });
+      await saveWorkload({ term: data.term, courses: data.courses, score: data.score });
       fetchHistory();
       toast({ title: "Analysis Complete", description: "Your schedule has been analyzed and saved." });
     } catch (err) {
@@ -163,7 +136,7 @@ export const WorkloadCalculator: React.FC = () => {
   const loadFromHistory = async (term: string) => {
     setIsAnalyzing(true);
     try {
-      const data = await customFetch<{ term: string; data: CourseResult[]; score: number }>(`/api/planner/workload/${term}`);
+      const data = await getWorkload(term);
       setResult({ term: data.term, courses: data.data, score: data.score });
     } catch (err) {
       toast({ title: "Load Failed", description: "Failed to load history.", variant: "destructive" });
@@ -176,7 +149,7 @@ export const WorkloadCalculator: React.FC = () => {
     e.stopPropagation();
     if (!confirm(`Delete history for ${term}?`)) return;
     try {
-      await customFetch(`/api/planner/workload/${term}`, { method: "DELETE" });
+      await deleteWorkload(term);
       setWorkloadHistory(workloadHistory.filter(h => h.term !== term));
       if (result?.term === term) setResult(null);
       fetchHistory(); // Refresh to move back to schedules if applicable
@@ -190,22 +163,14 @@ export const WorkloadCalculator: React.FC = () => {
     setIsAnalyzing(true);
     try {
       // 1. Get raw schedule
-      const schedule = await customFetch<{ term: string; data: any[] }>(`/api/planner/schedules/${encodeURIComponent(term)}`);
+      const schedule = await getSchedule(term);
       
       // 2. Trigger analysis
-      const data = await customFetch<AnalysisResult>("/api/planner/workload/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courses: schedule.data, term: schedule.term }), 
-      });
+      const data = await analyzeWorkload({ courses: schedule.data, term: schedule.term });
       
       setResult(data);
       // Auto-save
-      await customFetch<{ success: boolean }>("/api/planner/workload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ term: data.term, courses: data.courses, score: data.score }),
-      });
+      await saveWorkload({ term: data.term, courses: data.courses, score: data.score });
       fetchHistory();
     } catch (err) {
       toast({ title: "Analysis Failed", description: "Failed to analyze saved schedule.", variant: "destructive" });

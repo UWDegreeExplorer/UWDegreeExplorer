@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { customFetch } from "@workspace/api-client-react";
+import {
+  requestPasswordReset,
+  resetPassword,
+} from "@workspace/api-client-react";
 import { ArrowLeft, Loader2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,11 +25,7 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      await customFetch("/api/auth/reset-password/send-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
+      await requestPasswordReset({ email });
       setStep("verify");
       toast({
         title: "Code sent",
@@ -49,11 +48,7 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      await customFetch("/api/auth/reset-password/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code, newPassword }),
-      });
+      await resetPassword({ email, code, newPassword });
       toast({
         title: "Success",
         description: "Your password has been reset. Redirecting to login...",

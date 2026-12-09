@@ -33,6 +33,15 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import {
+  useListPrograms,
+  useGetAuditState,
+  getProgramRules,
+  saveAuditState,
+  parseTranscript,
+  runAudit,
+  type AuditInput,
+} from "@workspace/api-client-react";
 
 type Rule = {
   id: string;
@@ -77,18 +86,6 @@ type AuditResponse = {
   results: AuditResultItem[];
 };
 
-const fetchJson = async <T,>(path: string, options?: RequestInit): Promise<T> => {
-  const baseUrl = import.meta.env.VITE_API_URL || "";
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...options,
-    credentials: "include"
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || "Request failed");
-  }
-  return res.json();
-};
 
 export const DegreeAuditor: React.FC = () => {
   const [step, setStep] = useState<1 | 2>(1);
@@ -100,25 +97,20 @@ export const DegreeAuditor: React.FC = () => {
   });
 
   // Fetch programs
-  const { data: programData } = useQuery<{ programs: Array<{ slug: string; label: string }> }>({
-    queryKey: ["degree-programs"],
-    queryFn: () => fetchJson("/api/planner/degree-rules"),
-  });
+  const { data: programData } = useListPrograms();
 
   // Fetch program details for all selected programs (for assignments)
   const { data: allRulesData, isLoading: rulesLoading } = useQuery<{ rules: Rule[] }[]>({
     queryKey: ["degree-rules-multi", selectedPrograms],
     queryFn: async () => {
-      return Promise.all(selectedPrograms.map(p => fetchJson<{ rules: Rule[] }>(`/api/planner/degree-rules/${p}`)));
+      // Rules from the API carry a group for every rule the UI edits.
+      return Promise.all(selectedPrograms.map(p => getProgramRules(p) as Promise<{ rules: Rule[] }>));
     },
     enabled: selectedPrograms.length > 0,
   });
 
   // Fetch saved state
-  const { data: savedState, isLoading: stateLoading } = useQuery<{ state: any }>({
-    queryKey: ["audit-state"],
-    queryFn: () => fetchJson("/api/planner/audit/state"),
-  });
+  const { data: savedState, isLoading: stateLoading } = useGetAuditState();
 
   // Initialize from saved state
   useEffect(() => {
@@ -137,31 +129,15 @@ export const DegreeAuditor: React.FC = () => {
 
   // Save State Mutation
   const saveStateMutation = useMutation({
-    mutationFn: (body: any) => fetchJson("/api/planner/audit/state", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }),
+    mutationFn: (body: AuditInput) => saveAuditState(body),
     onSuccess: () => {
       toast({ title: "Progress Saved", description: "Your selections and assignments have been saved." });
     }
   });
 
   // Upload PDF Mutation
-  const uploadPdfMutation = useMutation<{ transcriptText: string }, Error, FormData>({
-    mutationFn: async (formData) => {
-      const baseUrl = import.meta.env.VITE_API_URL || "";
-      const res = await fetch(`${baseUrl}/api/planner/audit/parse-transcript`, {
-        method: "POST",
-        body: formData,
-        credentials: "include"
-      });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || errorData.message || `Server responded with ${res.status}`);
-      }
-      return res.json();
-    },
+  const uploadPdfMutation = useMutation<{ transcriptText: string }, Error, File>({
+    mutationFn: (file) => parseTranscript({ transcript: file }),
     onSuccess: (data) => {
       setTranscriptText(data.transcriptText);
       
@@ -206,21 +182,15 @@ export const DegreeAuditor: React.FC = () => {
       return;
     }
     
-    const formData = new FormData();
-    formData.append("transcript", file);
-    uploadPdfMutation.mutate(formData);
+    uploadPdfMutation.mutate(file);
     
     // Reset input
     e.target.value = '';
   };
 
   // Audit Mutation
-  const auditMutation = useMutation<AuditResponse, Error, any>({
-    mutationFn: (body) => fetchJson("/api/planner/audit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }),
+  const auditMutation = useMutation<AuditResponse, Error, AuditInput>({
+    mutationFn: (body) => runAudit(body),
     onSuccess: () => {
       setStep(2);
       window.scrollTo({ top: 0, behavior: 'smooth' });

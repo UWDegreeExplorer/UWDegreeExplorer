@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useGetCurrentUser, useGetSectionStats, useCustomFetch, type Section } from "@workspace/api-client-react";
+import { useGetCurrentUser, useGetSectionStats, useGetUnreadNotificationCount, useGetUnreadMessageCount, type Section } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { 
   PanelLeftClose, 
@@ -39,9 +39,9 @@ export function SectionRail({
   const { data: userData } = useGetCurrentUser();
   const currentUser = userData?.user;
   const { data: stats } = useGetSectionStats();
-  const { data: unreadData } = useCustomFetch<any>("/notifications/unread-count");
+  const { data: unreadData } = useGetUnreadNotificationCount();
   const unreadCount = unreadData?.count ?? 0;
-  const { data: dmUnreadData } = useCustomFetch<any>("/dm/unread-count");
+  const { data: dmUnreadData } = useGetUnreadMessageCount();
   const dmUnreadCount = dmUnreadData?.count ?? 0;
 
   return (

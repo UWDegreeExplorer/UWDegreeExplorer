@@ -311,7 +311,9 @@ export const NotificationType = {
 /**
  * @nullable
  */
-export type NotificationMetadata = { [key: string]: unknown } | null;
+export type NotificationMetadata = {
+  excerpt?: string;
+} | null;
 
 export interface Notification {
   id: number;
@@ -494,11 +496,11 @@ export interface CourseSummary {
 
 export interface Ratings {
   /** @nullable */
-  liked?: number | null;
+  liked: number | null;
   /** @nullable */
-  easy?: number | null;
+  easy: number | null;
   /** @nullable */
-  useful?: number | null;
+  useful: number | null;
   /** @nullable */
   clear?: number | null;
   /** @nullable */
@@ -754,5 +756,13 @@ export type SaveSchedule200 = {
 
 export type UpdateCourseGradeBody = {
   targetGrade?: number;
+};
+
+export type ParseTranscriptBody = {
+  transcript: Blob;
+};
+
+export type ParseTranscript200 = {
+  transcriptText: string;
 };
 

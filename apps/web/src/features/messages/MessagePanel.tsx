@@ -1,5 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { useCustomFetch, useCustomMutation, customFetch, useGetCurrentUser } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  useGetConversation,
+  useListMessages,
+  useSendMessage,
+  useMarkConversationRead,
+  getListMessagesQueryKey,
+  getGetConversationQueryKey,
+  getListConversationsQueryKey,
+  getGetUnreadMessageCountQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -20,37 +30,40 @@ export function MessagePanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
 
-  const { data: convData } = useCustomFetch<any>(`/dm/conversations/${conversationId}`, {
-    enabled: !!conversationId,
+  const { data: convData } = useGetConversation(conversationId, {
+    query: { queryKey: getGetConversationQueryKey(conversationId), enabled: !!conversationId },
   });
 
-  const { data: messageData, isLoading } = useCustomFetch<any>(`/dm/conversations/${conversationId}/messages`, {
-    enabled: !!conversationId,
-    // Add polling for MVP
-    refetchInterval: 5000,
+  const { data: messageData, isLoading } = useListMessages(conversationId, undefined, {
+    // Polling until realtime delivery exists
+    query: { queryKey: getListMessagesQueryKey(conversationId), enabled: !!conversationId, refetchInterval: 5000 },
   });
 
-  const { mutate: sendMessage, isPending: isSending } = useCustomMutation<any, any>(`/dm/conversations/${conversationId}/messages`, {
-    fetchOptions: { method: "POST" },
-    onSuccess: () => {
-      setInput("");
-      queryClient.invalidateQueries({ queryKey: [`/dm/conversations/${conversationId}/messages`] });
-      queryClient.invalidateQueries({ queryKey: ["/dm/conversations"] });
+  const { mutate: sendMessageMutation, isPending: isSending } = useSendMessage({
+    mutation: {
+      onSuccess: () => {
+        setInput("");
+        queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(conversationId) });
+        queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+      },
     },
   });
+  const sendMessage = (data: { body: string }) => sendMessageMutation({ id: conversationId, data });
 
-  const { mutate: markRead } = useCustomMutation<any, any>(`/dm/conversations/${conversationId}/read`, {
-    fetchOptions: { method: "POST" },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/dm/unread-count"] });
-      queryClient.invalidateQueries({ queryKey: ["/dm/conversations"] });
+  const { mutate: markReadMutation } = useMarkConversationRead({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetUnreadMessageCountQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+      },
     },
   });
+  const markRead = () => markReadMutation({ id: conversationId });
 
   // Mark as read when entering or receiving messages
   useEffect(() => {
     if (conversationId) {
-      markRead({});
+      markRead();
     }
   }, [conversationId, messageData?.messages?.length]);
 

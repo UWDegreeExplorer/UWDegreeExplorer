@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useSearchCourses } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -46,24 +46,10 @@ export const CourseExplorer: React.FC = () => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   // Fetch courses from the API based on current search and filter criteria
-  const { data: courses, isLoading, error } = useQuery<Course[]>({
-    queryKey: ["courses", search, selectedSubject, selectedLevel],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (search) params.append("q", search);
-      if (selectedSubject !== "All") params.append("subject", selectedSubject);
-      if (selectedLevel !== "All") params.append("level", selectedLevel);
-      
-      const baseUrl = import.meta.env.VITE_API_URL || "";
-      const url = `${baseUrl}/api/planner/courses?${params.toString()}`;
-      
-      const res = await fetch(url);
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to fetch courses");
-      }
-      return res.json();
-    },
+  const { data: courses, isLoading, error } = useSearchCourses({
+    q: search || undefined,
+    subject: selectedSubject !== "All" ? selectedSubject : undefined,
+    level: selectedLevel !== "All" ? selectedLevel : undefined,
   });
 
   /**

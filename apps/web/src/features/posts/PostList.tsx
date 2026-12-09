@@ -1,6 +1,31 @@
 import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { useGetCurrentUser, useListPosts, useCustomFetch, useCustomMutation, customFetch, type Section, getGetSectionStatsQueryKey, getGetRecentActivityQueryKey, getListPostsQueryKey } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  useListPosts,
+  type Section,
+  getGetSectionStatsQueryKey,
+  getGetRecentActivityQueryKey,
+  getListPostsQueryKey,
+  useListNotifications,
+  getListNotificationsQueryKey,
+  useListMyActivity,
+  getListMyActivityQueryKey,
+  useListBookmarks,
+  getListBookmarksQueryKey,
+  useListDrafts,
+  getListDraftsQueryKey,
+  useListMyLikes,
+  getListMyLikesQueryKey,
+  useMarkAllNotificationsRead,
+  getGetUnreadNotificationCountQueryKey,
+  markNotificationRead,
+  togglePostLike,
+  toggleCommentLike,
+  toggleBookmark,
+  deleteDraft,
+  getGetPostQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -52,41 +77,42 @@ export function PostList({
     }
   } as any);
 
-  const { data: notifications, isLoading: notifyLoading, isFetching: isFetchingNotify, refetch: refetchNotify } = useCustomFetch<any[]>("/notifications", {
-    enabled: section === "inbox",
+  const { data: notifications, isLoading: notifyLoading, isFetching: isFetchingNotify, refetch: refetchNotify } = useListNotifications({
+    query: { queryKey: getListNotificationsQueryKey(), enabled: section === "inbox" },
   });
 
-  const { data: activity, isLoading: activityLoading, isFetching: isFetchingActivity } = useCustomFetch<any[]>("/posts/activity", {
-    enabled: section === "my-posts",
+  const { data: activity, isLoading: activityLoading, isFetching: isFetchingActivity } = useListMyActivity({
+    query: { queryKey: getListMyActivityQueryKey(), enabled: section === "my-posts" },
   });
 
-  const { data: bookmarks, isLoading: bookmarkLoading, isFetching: isFetchingBookmark } = useCustomFetch<any[]>("/posts/bookmarks", {
-    enabled: section === "bookmarks",
+  const { data: bookmarks, isLoading: bookmarkLoading, isFetching: isFetchingBookmark } = useListBookmarks({
+    query: { queryKey: getListBookmarksQueryKey(), enabled: section === "bookmarks" },
   });
 
-  const { data: drafts, isLoading: draftsLoading, isFetching: isFetchingDrafts } = useCustomFetch<any[]>("/drafts", {
-    enabled: section === "drafts",
+  const { data: drafts, isLoading: draftsLoading, isFetching: isFetchingDrafts } = useListDrafts({
+    query: { queryKey: getListDraftsQueryKey(), enabled: section === "drafts" },
   });
 
-  const { data: likedData, isLoading: likesLoading, isFetching: isFetchingLikes } = useCustomFetch<any>("/likes/me", {
-    enabled: section === "likes",
+  const { data: likedData, isLoading: likesLoading, isFetching: isFetchingLikes } = useListMyLikes({
+    query: { queryKey: getListMyLikesQueryKey(), enabled: section === "likes" },
   });
 
-  const { mutate: markAllRead } = useCustomMutation<any, any>("/notifications/read-all", {
-    fetchOptions: { method: "POST" },
-    onSuccess: () => {
-      refetchNotify();
-      queryClient.invalidateQueries({ queryKey: ["/notifications/unread-count"] });
-    }
+  const { mutate: markAllReadMutation } = useMarkAllNotificationsRead({
+    mutation: {
+      onSuccess: () => {
+        refetchNotify();
+        queryClient.invalidateQueries({ queryKey: getGetUnreadNotificationCountQueryKey() });
+      },
+    },
   });
+  const markAllRead = () => markAllReadMutation();
 
   const handleNotificationClick = async (n: any) => {
     if (!n.isRead) {
       try {
-        await customFetch(`/api/notifications/${n.id}/read`, { method: "POST" });
-        // Optimistically update the local state or just refetch
+        await markNotificationRead(n.id);
         refetchNotify();
-        queryClient.invalidateQueries({ queryKey: ["/notifications/unread-count"] });
+        queryClient.invalidateQueries({ queryKey: getGetUnreadNotificationCountQueryKey() });
       } catch (err) {
         console.error("Failed to mark notification as read", err);
       }
@@ -170,15 +196,14 @@ export function PostList({
     }
 
     try {
-      const url = type === "post" ? `/api/likes/posts/${id}/toggle` : `/api/likes/comments/${id}/toggle`;
-      await customFetch(url, { method: "POST" });
-      
+      await (type === "post" ? togglePostLike(id) : toggleCommentLike(id));
+
       // Broad invalidation to catch all lists
       queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-      queryClient.invalidateQueries({ queryKey: ["/posts/activity"] });
-      queryClient.invalidateQueries({ queryKey: ["/posts/bookmarks"] });
-      queryClient.invalidateQueries({ queryKey: ["/likes/me"] });
-      queryClient.invalidateQueries({ queryKey: ["posts", id] });
+      queryClient.invalidateQueries({ queryKey: getListMyActivityQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getListBookmarksQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getListMyLikesQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(id) });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Error", description: err.message });
     }
@@ -191,9 +216,9 @@ export function PostList({
       return;
     }
     try {
-      await customFetch(`/api/posts/${id}/bookmark`, { method: "POST" });
+      await toggleBookmark(id);
       queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
-      queryClient.invalidateQueries({ queryKey: ["/posts/bookmarks"] });
+      queryClient.invalidateQueries({ queryKey: getListBookmarksQueryKey() });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Error", description: err.message });
     }
@@ -211,7 +236,7 @@ export function PostList({
              SECTION_LABELS[section as Section]}
           </h1>
           {section === "inbox" && notifications && notifications.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => markAllRead({})} className="text-xs text-muted-foreground hover:text-primary">
+            <Button variant="ghost" size="sm" onClick={() => markAllRead()} className="text-xs text-muted-foreground hover:text-primary">
               Mark all read
             </Button>
           )}
@@ -324,7 +349,7 @@ export function PostList({
                                   initialBody={d.body}
                                   draftId={d.id}
                                   onDone={() => {
-                                    queryClient.invalidateQueries({ queryKey: ["/drafts"] });
+                                    queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
                                   }}
                                 />
                               </div>
@@ -360,8 +385,8 @@ export function PostList({
                               <AlertDialogAction 
                                 className="bg-destructive hover:bg-destructive/90"
                                 onClick={async () => {
-                                  await customFetch(`/api/drafts/${d.id}`, { method: "DELETE" });
-                                  queryClient.invalidateQueries({ queryKey: ["/drafts"] });
+                                  await deleteDraft(d.id);
+                                  queryClient.invalidateQueries({ queryKey: getListDraftsQueryKey() });
                                   toast({ title: "Draft discarded" });
                                 }}
                               >
