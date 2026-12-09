@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, conversationParticipantsTable, connectRequestsTable, notificationsTable } from "@workspace/db";
+import { db, conversationsTable, conversationParticipantsTable, connectRequestsTable } from "@workspace/db";
+import { publish } from "../../../shared/events/event-bus";
 import { eq, and, aliasedTable } from "drizzle-orm";
 
 const router: IRouter = Router();
@@ -64,24 +65,12 @@ router.post("/dm/connect-requests/:id/accept", async (req, res) => {
       .set({ conversationId: convId })
       .where(eq(connectRequestsTable.id, id));
 
-    // 4. Mark notification as read
-    await tx
-      .update(notificationsTable)
-      .set({ isRead: true })
-      .where(and(
-        eq(notificationsTable.userId, userId),
-        eq(notificationsTable.connectRequestId, id)
-      ));
-
-    // 5. Send notification to requester
-    await tx.insert(notificationsTable).values({
-      userId: request.requesterId,
-      actorId: userId,
-      type: "connect_accepted",
-      postId: request.sourcePostId,
-      actorName: "User", // We can use display name now since it's accepted
-      conversationId: convId,
-    });
+    // 4. Let other modules react (notifications are marked read / sent there)
+    await publish(
+      "messaging.connect-request-accepted",
+      { connectRequestId: id, requesterId: request.requesterId, accepterId: userId, postId: request.sourcePostId, conversationId: convId },
+      { db: tx },
+    );
 
     return convId;
   });

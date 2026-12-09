@@ -5,6 +5,7 @@
  * Slices are mounted in order; keep static paths before parameterised ones.
  */
 import { Router, type IRouter } from "express";
+import "./subscriptions";
 import reportPost from "./features/report-post";
 import reportComment from "./features/report-comment";
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { app, resetDb, signUp } from "./helpers";
+import { sql } from "drizzle-orm";
+import { app, db, resetDb, signUp } from "./helpers";
 
 beforeEach(resetDb);
 
@@ -79,8 +80,12 @@ describe("forum", () => {
     const c = await other.agent.post(`/api/posts/${post.id}/comments`).send({ body: "x", anonymous: false });
     await author.agent.delete(`/api/comments/${c.body.id}`).expect((r) => expect([403, 200]).toContain(r.status));
     await other.agent.delete(`/api/posts/${post.id}`).expect(403);
+    await other.agent.post(`/api/posts/${post.id}/report`).send({ reason: "spam" }).expect(200);
     await admin.agent.delete(`/api/posts/${post.id}`).expect(200);
     await request(app).get(`/api/posts/${post.id}`).expect(404);
+    const { rows } = await (db as any).execute(sql`SELECT status FROM reports`);
+    expect(rows.map((r: any) => r.status)).toEqual(["resolved"]);
+    expect((await author.agent.get("/api/notifications")).body).toHaveLength(0);
   });
 
   it("reports a post once", async () => {

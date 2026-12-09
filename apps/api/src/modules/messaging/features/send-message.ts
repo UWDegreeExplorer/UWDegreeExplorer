@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, conversationsTable, conversationParticipantsTable, messagesTable, usersTable, notificationsTable } from "@workspace/db";
+import { db, conversationsTable, conversationParticipantsTable, messagesTable, usersTable } from "@workspace/db";
+import { publish } from "../../../shared/events/event-bus";
 import { eq, and, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { checkParticipation } from "../domain/participation";
@@ -60,16 +61,12 @@ router.post("/dm/conversations/:id/messages", async (req, res) => {
       .set({ updatedAt: new Date() })
       .where(eq(conversationsTable.id, id));
 
-    // Send notification to recipient
     if (otherParticipant) {
-      await tx.insert(notificationsTable).values({
-        userId: otherParticipant.id,
-        actorId: userId,
-        type: "dm_message",
-        conversationId: id,
-        actorName: "Someone", // Default for privacy, can be updated later
-        metadata: { excerpt: parsed.data.body.slice(0, 50) },
-      });
+      await publish(
+        "messaging.message-sent",
+        { conversationId: id, senderId: userId, recipientId: otherParticipant.id, body: parsed.data.body },
+        { db: tx },
+      );
     }
 
     return [msg];

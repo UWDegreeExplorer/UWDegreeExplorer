@@ -22,6 +22,7 @@ describe("messaging", () => {
     const sent = await a.agent.post(`/api/dm/conversations/${conv.body.id}/messages`).send({ content: "hi there", body: "hi there" });
     expect([200, 201]).toContain(sent.status);
     expect((await b.agent.get("/api/dm/unread-count")).body.count).toBe(1);
+    expect((await b.agent.get("/api/notifications/unread-count")).body.count).toBe(1);
     const msgs = await b.agent.get(`/api/dm/conversations/${conv.body.id}/messages`);
     expect(msgs.status).toBe(200);
     await b.agent.post(`/api/dm/conversations/${conv.body.id}/read`).expect(200);
@@ -37,7 +38,11 @@ describe("messaging", () => {
     const req = await requester.agent.post("/api/dm/connect-requests").send({ sourcePostId: post.body.id });
     expect(req.status).toBe(201);
     await requester.agent.post(`/api/dm/connect-requests/${req.body.id}/accept`).expect(404);
+    expect((await author.agent.get("/api/notifications/unread-count")).body.count).toBe(1);
     const acc = await author.agent.post(`/api/dm/connect-requests/${req.body.id}/accept`);
     expect(acc.status).toBe(200);
+    // accepting marks the request notification read and notifies the requester
+    expect((await author.agent.get("/api/notifications/unread-count")).body.count).toBe(0);
+    expect((await requester.agent.get("/api/notifications/unread-count")).body.count).toBe(1);
   });
 });

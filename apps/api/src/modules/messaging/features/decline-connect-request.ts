@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, connectRequestsTable, notificationsTable } from "@workspace/db";
+import { db, connectRequestsTable } from "@workspace/db";
+import { publish } from "../../../shared/events/event-bus";
 import { eq, and } from "drizzle-orm";
 
 const router: IRouter = Router();
@@ -31,13 +32,7 @@ router.post("/dm/connect-requests/:id/decline", async (req, res) => {
       .set({ status: "declined", respondedAt: new Date() })
       .where(eq(connectRequestsTable.id, id));
 
-    await tx
-      .update(notificationsTable)
-      .set({ isRead: true })
-      .where(and(
-        eq(notificationsTable.userId, userId),
-        eq(notificationsTable.connectRequestId, id)
-      ));
+    await publish("messaging.connect-request-declined", { connectRequestId: id, declinerId: userId }, { db: tx });
   });
 
   res.json({ ok: true });

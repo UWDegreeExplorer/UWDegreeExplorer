@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, conversationParticipantsTable, usersTable, postsTable, commentsTable, connectRequestsTable, notificationsTable } from "@workspace/db";
+import { db, conversationParticipantsTable, usersTable, postsTable, commentsTable, connectRequestsTable } from "@workspace/db";
+import { publish } from "../../../shared/events/event-bus";
 import { eq, and, sql, aliasedTable, or } from "drizzle-orm";
 import { z } from "zod";
 
@@ -126,15 +127,11 @@ router.post("/dm/connect-requests", async (req, res) => {
       })
       .returning({ id: connectRequestsTable.id });
 
-    await tx.insert(notificationsTable).values({
-      userId: targetUserId!,
-      actorId: userId,
-      type: "connect_request",
-      postId: sourcePostId,
-      postTitle: postTitle,
-      actorName: "Someone", // Keep it generic
-      connectRequestId: request.id,
-    });
+    await publish(
+      "messaging.connect-request-sent",
+      { connectRequestId: request.id, requesterId: userId, targetUserId: targetUserId!, postId: sourcePostId, postTitle },
+      { db: tx },
+    );
 
     return request.id;
   });

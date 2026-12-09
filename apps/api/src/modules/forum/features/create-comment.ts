@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, postsTable, commentsTable, usersTable, notificationsTable } from "@workspace/db";
+import { db, postsTable, commentsTable, usersTable } from "@workspace/db";
+import { publish } from "../../../shared/events/event-bus";
 import { eq } from "drizzle-orm";
 import { CreateCommentBody } from "@workspace/api-zod";
 
@@ -56,42 +57,26 @@ router.post("/posts/:id/comments", async (req, res) => {
     .where(eq(postsTable.id, postId))
     .limit(1);
 
-  // Collect user IDs to notify to avoid duplicates
-  const notifiedUserIds = new Set<number>();
-  notifiedUserIds.add(userId); // Don't notify the person who commented
-
-  if (post && post.authorId && !notifiedUserIds.has(post.authorId)) {
-    await db.insert(notificationsTable).values({
-      userId: post.authorId,
-      actorId: effectiveAnonymous ? null : userId,
-      actorName: authorNameSnapshot,
-      type: "reply_to_post",
-      postId: post.id,
-      postTitle: post.title,
-      commentId: comment.id,
-    });
-    notifiedUserIds.add(post.authorId);
-  }
-
+  let parentCommentAuthorId: number | null = null;
   if (parentId) {
     const [parentComment] = await db
-      .select()
+      .select({ authorId: commentsTable.authorId })
       .from(commentsTable)
       .where(eq(commentsTable.id, parentId))
       .limit(1);
-    if (parentComment && parentComment.authorId && !notifiedUserIds.has(parentComment.authorId)) {
-      await db.insert(notificationsTable).values({
-        userId: parentComment.authorId,
-        actorId: effectiveAnonymous ? null : userId,
-        actorName: authorNameSnapshot,
-        type: "reply_to_comment",
-        postId: postId,
-        postTitle: post?.title || "Post",
-        commentId: comment.id,
-      });
-      notifiedUserIds.add(parentComment.authorId);
-    }
+    parentCommentAuthorId = parentComment?.authorId ?? null;
   }
+
+  await publish("forum.comment-created", {
+    commentId: comment.id,
+    postId,
+    postTitle: post?.title ?? null,
+    postAuthorId: post?.authorId ?? null,
+    parentCommentAuthorId,
+    commenterId: userId,
+    actorId: effectiveAnonymous ? null : userId,
+    actorName: authorNameSnapshot,
+  });
 
   res.json({
     ...comment,
