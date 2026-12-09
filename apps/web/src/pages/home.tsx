@@ -19,21 +19,16 @@ import {
   type Comment,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { SettingsPane } from "../features/settings/SettingsPane";
-import { WelcomePane } from "../features/activity/WelcomePane";
-import { PostDetailPane, ReplyComposer } from "../features/posts/PostDetailPane";
-import { Header } from "../features/navigation/Header";
-import { SectionRail } from "../features/navigation/SectionRail";
-import { PostList } from "../features/posts/PostList";
+import { SettingsPane } from "@/features/identity";
+import { WelcomePane, PostDetailPane, ReplyComposer } from "@/features/forum";
+import { Header, SectionRail, ListPane } from "@/features/navigation";
+import { ConversationList, MessagePanel } from "@/features/messaging";
+import { CourseExplorer, BreadthConstellation } from "@/features/catalog";
+import { DegreeAuditor } from "@/features/degree";
+import { MakeCalendar } from "@/features/schedule";
+import { WorkloadCalculator } from "@/features/workload";
+import { GradeCalculator } from "@/features/grades";
 import { LoginRequired } from "@/components/shared/LoginRequired";
-import { ConversationList } from "../features/messages/ConversationList";
-import { MessagePanel } from "../features/messages/MessagePanel";
-import { CourseExplorer } from "../features/planner/CourseExplorer";
-import { DegreeAuditor } from "@/features/planner/DegreeAuditor";
-import { MakeCalendar } from "../features/planner/MakeCalendar";
-import { WorkloadCalculator } from "../features/planner/WorkloadCalculator";
-import { GradeCalculator } from "../features/planner/GradeCalculator";
-import { BreadthConstellation } from "../features/planner/BreadthConstellation";
 
 import { relTime, excerpt } from "@/lib/utils";
 import {
@@ -396,7 +391,7 @@ export default function Home() {
               <>
                 {/* List: min 320px */}
                 <Panel defaultSize={35} minSize={(320 / viewportWidth) * 100}>
-                  <PostList
+                  <ListPane
                     section={activeSection}
                     selectedId={selectedId}
                     search={search}
@@ -493,7 +488,7 @@ export default function Home() {
             ) : (
               <>
                 <div className="basis-[38%] max-w-[360px] min-w-[300px] shrink-0 h-full border-r border-border">
-                  <PostList
+                  <ListPane
                     section={activeSection}
                     selectedId={selectedId}
                     search={search}
@@ -654,7 +649,7 @@ export default function Home() {
                 )}
               </div>
             ) : (
-              <PostList
+              <ListPane
                 section={activeSection}
                 selectedId={selectedId}
                 search={search}

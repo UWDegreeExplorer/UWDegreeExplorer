@@ -36,8 +36,8 @@ import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { UserCircle2, Loader2, Bookmark, Trash2, MessageCircle, Reply, Send, Heart, Flag } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ReportDialog } from "../moderation/ReportDialog";
-import { MessageUserButton } from "../messages/MessageUserButton";
+import { ReportDialog } from "@/features/moderation";
+import { MessageUserButton } from "@/features/messaging";
 
 function CommentNode({
   comment,
