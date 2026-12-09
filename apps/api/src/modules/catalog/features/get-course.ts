@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { courses, courseVersions, courseRequirements, courseOfferings } from "@workspace/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { fetchUWFlowRatings } from "../infrastructure/uwflow-ratings";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -89,7 +90,7 @@ router.get("/planner/courses/:id", async (req, res) => {
       uwflowRating,
     });
   } catch (error) {
-    console.error("Failed to fetch course details:", error);
+    logger.error({ error }, "Failed to fetch course details");
     res.status(500).json({ error: "Internal Server Error" });
   }
 });

@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { courses, courseVersions, courseRequirements, subjectBreadth } from "@workspace/db/schema";
 import { eq, ilike, or, and, sql, not } from "drizzle-orm";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -68,14 +69,14 @@ router.get("/planner/courses", async (req, res) => {
       .orderBy(courses.subjectCode, courses.catalogNumber, sql`${courseVersions.versionId} DESC`)
       .limit(100);
 
-    console.log(`[Planner API] q=${q}, sub=${subject}, lvl=${level}. Found ${results.length} raw results.`);
+    logger.debug({ q, subject, level, count: results.length }, "Catalog course search completed");
 
     // Deduplicate results in-memory using courseId as the unique key
     const uniqueResults = Array.from(new Map(results.map(item => [item.courseId, item])).values());
 
     res.json(uniqueResults);
   } catch (error) {
-    console.error("Failed to fetch courses:", error);
+    logger.error({ error }, "Failed to fetch courses");
     res.status(500).json({ error: "Internal Server Error" });
   }
 });

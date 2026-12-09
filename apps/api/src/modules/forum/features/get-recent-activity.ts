@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, postsTable, postViewsTable } from "@workspace/db";
 import { desc, sql, and, eq, notExists } from "drizzle-orm";
 import { visiblePosts } from "../infrastructure/visibility-filters";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const router: IRouter = Router();
 
@@ -43,7 +44,7 @@ router.get("/stats/recent-activity", async (req, res) => {
 
     res.json(recentPosts);
   } catch (err) {
-    console.error("stats/recent-activity error:", err);
+    logger.error({ err }, "stats/recent-activity error");
     res.status(500).json({ message: "Internal server error" });
   }
 });

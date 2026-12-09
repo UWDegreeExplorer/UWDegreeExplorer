@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { logger } from "../../../shared/infrastructure/logger";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,7 +38,7 @@ export function initGeoData() {
 
     let geoDir = potentialPaths.find(p => fs.existsSync(p));
     if (!geoDir) {
-      console.error("[Workload Analyzer] Could not find geo assets directory in any potential path.");
+      logger.error("Workload analyzer could not find geo assets directory");
       return;
     }
 
@@ -45,7 +46,7 @@ export function initGeoData() {
     const pathsPath = path.join(geoDir, "paths.json");
 
     if (fs.existsSync(buildingsPath) && fs.existsSync(pathsPath)) {
-      console.log(`[Workload Analyzer] Loading geo data from: ${geoDir}`);
+      logger.debug({ geoDir }, "Loading campus geo data");
       const buildingsData = JSON.parse(fs.readFileSync(buildingsPath, "utf-8"));
       const pathsData = JSON.parse(fs.readFileSync(pathsPath, "utf-8"));
 
@@ -77,7 +78,7 @@ export function initGeoData() {
       });
     }
   } catch (err) {
-    console.error("Failed to initialize geo data:", err);
+    logger.error({ err }, "Failed to initialize geo data");
   }
 }
 
@@ -148,7 +149,7 @@ export function getWalkingTime(sCode: string, sFloor: string, eCode: string, eFl
   try {
     const nodes = Object.keys(graph);
     if (nodes.length === 0) {
-      console.warn("[Workload Analyzer] Graph is empty, using fallback walking time");
+      logger.warn("Campus geo graph is empty, using fallback walking time");
       return 9;
     }
 

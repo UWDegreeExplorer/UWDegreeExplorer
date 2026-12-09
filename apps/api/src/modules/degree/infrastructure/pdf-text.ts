@@ -1,4 +1,5 @@
 import { createRequire } from 'module';
+import { logger } from "../../../shared/infrastructure/logger";
 const require = createRequire(import.meta.url);
 let pdf = require('pdf-parse');
 if (typeof pdf !== 'function' && pdf.default) {
@@ -41,8 +42,9 @@ export async function parsePdfText(buffer: Buffer): Promise<string> {
 
     const data = await pdf(buffer, options);
     return data.text;
-  } catch (error: any) {
-    console.error("PDF Parsing Detailed Error:", error);
-    throw new Error(`Failed to parse PDF: ${error?.message || String(error)}`);
+  } catch (error: unknown) {
+    logger.error({ error }, "PDF parsing failed");
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to parse PDF: ${msg}`);
   }
 }
