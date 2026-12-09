@@ -1,0 +1,44 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`planner > audits a transcript against a program 1`] = `
+{
+  "results": [
+    {
+      "constraintsReport": [],
+      "programLabel": "Test BCS",
+      "programSlug": "test-bcs",
+      "report": {
+        "groups": [
+          {
+            "name": "Requirements",
+            "rules": [
+              {
+                "consumedCourses": [
+                  "CS 135",
+                ],
+                "isSatisfied": true,
+                "name": "Core CS",
+                "satisfiedUnits": 0.5,
+                "unitsRequired": 0.5,
+              },
+              {
+                "consumedCourses": [
+                  "MATH 135",
+                ],
+                "isSatisfied": false,
+                "name": "Math",
+                "satisfiedUnits": 0.5,
+                "unitsRequired": 1,
+              },
+            ],
+          },
+        ],
+        "isComplete": false,
+        "totalUnitsRequired": 1.5,
+        "totalUnitsSatisfied": 1,
+        "unusedCourses": [],
+      },
+    },
+  ],
+}
+`;

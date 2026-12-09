@@ -44,11 +44,12 @@ export interface RegisterInput {
      * @maxLength 200
      */
   password: string;
-  recaptchaToken: string;
+  recaptchaToken?: string;
 }
 
 export interface LoginInput {
-  username: string;
+  /** Username or email */
+  identifier: string;
   password: string;
   recaptchaToken: string;
 }
@@ -63,7 +64,7 @@ export interface GoogleLoginInput {
   accessToken: string;
   /** @minLength 6 */
   password?: string;
-  recaptchaToken: string;
+  recaptchaToken?: string;
 }
 
 export interface User {
@@ -142,13 +143,14 @@ export interface Comment {
   id: number;
   postId: number;
   parentId: number | null;
-  authorId: number | null;
   body: string;
   authorName: string;
   isAnonymous: boolean;
   isStudentVerified: boolean;
   createdAt: string;
   status: string;
+  /** @nullable */
+  authorId: number | null;
 }
 
 export interface PostDetail {
@@ -186,6 +188,496 @@ export interface ReportInput {
   details?: string | null;
 }
 
+export interface MessageResponse {
+  message: string;
+}
+
+export interface SuccessResponse {
+  success: boolean;
+}
+
+export interface Count {
+  count: number;
+}
+
+export interface IdUuid {
+  id: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  /** @minLength 6 */
+  newPassword: string;
+}
+
+export interface EmailCodeInput {
+  email: string;
+  code: string;
+}
+
+export interface ResetPasswordInput {
+  email: string;
+  code: string;
+  /** @minLength 6 */
+  newPassword: string;
+}
+
+export interface LikeState {
+  liked: boolean;
+  likeCount?: number;
+}
+
+export type FeedItemType = typeof FeedItemType[keyof typeof FeedItemType];
+
+
+export const FeedItemType = {
+  post: 'post',
+  comment: 'comment',
+} as const;
+
+/**
+ * A post or comment in a personal feed (activity, bookmarks).
+ */
+export interface FeedItem {
+  id: number;
+  postId: number;
+  section: string;
+  title: string;
+  content?: string;
+  isAnonymous: boolean;
+  /** @nullable */
+  authorName: string | null;
+  createdAt: string;
+  type: FeedItemType;
+  commentCount: number;
+  bookmarkCount: number;
+  likeCount: number;
+  isBookmarked: boolean;
+  isLiked: boolean;
+}
+
+export type MyLikesPostsItem = { [key: string]: unknown };
+
+export type MyLikesCommentsItem = { [key: string]: unknown };
+
+export interface MyLikes {
+  posts: MyLikesPostsItem[];
+  comments: MyLikesCommentsItem[];
+}
+
+export interface Draft {
+  id: number;
+  userId: number;
+  /** @nullable */
+  section?: string | null;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  body?: string | null;
+  /** @nullable */
+  postId?: number | null;
+  /** @nullable */
+  parentId?: number | null;
+  isAnonymous: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  postTitle?: string | null;
+}
+
+export interface DraftInput {
+  id?: number;
+  title?: string;
+  body?: string;
+  section?: string;
+  /** @nullable */
+  postId?: number | null;
+  /** @nullable */
+  parentId?: number | null;
+  isAnonymous?: boolean;
+}
+
+export type NotificationType = typeof NotificationType[keyof typeof NotificationType];
+
+
+export const NotificationType = {
+  reply_to_post: 'reply_to_post',
+  reply_to_comment: 'reply_to_comment',
+  connect_request: 'connect_request',
+  connect_accepted: 'connect_accepted',
+  dm_message: 'dm_message',
+} as const;
+
+/**
+ * @nullable
+ */
+export type NotificationMetadata = {
+  excerpt?: string;
+} | null;
+
+export interface Notification {
+  id: number;
+  type: NotificationType;
+  /** @nullable */
+  postId?: number | null;
+  postTitle: string;
+  actorName: string;
+  /** @nullable */
+  commentId?: number | null;
+  /** @nullable */
+  connectRequestId?: string | null;
+  /** @nullable */
+  conversationId?: string | null;
+  /** @nullable */
+  metadata?: NotificationMetadata;
+  isRead: boolean;
+  createdAt: string;
+  postDeleted: boolean;
+}
+
+export interface UserRef {
+  id: number;
+  username: string;
+  displayName: string;
+  /** @nullable */
+  avatarUrl?: string | null;
+}
+
+export type ConversationSummaryLastMessage = {
+  /** @nullable */
+  body?: string | null;
+  /** @nullable */
+  createdAt?: string | null;
+  /** @nullable */
+  senderId?: number | null;
+};
+
+export interface ConversationSummary {
+  id: string;
+  updatedAt: string;
+  otherUser: UserRef;
+  lastMessage: ConversationSummaryLastMessage;
+  unreadCount: number;
+}
+
+export interface Conversation {
+  id: string;
+  otherUser: UserRef;
+}
+
+export interface Message {
+  id: string;
+  conversationId: string;
+  /** @nullable */
+  senderId?: number | null;
+  body: string;
+  createdAt: string;
+  /** @nullable */
+  deletedAt?: string | null;
+}
+
+export interface MessagePage {
+  messages: Message[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export interface ConnectRequestInput {
+  sourcePostId: number;
+  sourceCommentId?: number;
+}
+
+export interface ConnectRequestResult {
+  id?: string;
+  status: string;
+  conversationId?: string;
+}
+
+export interface ProgramRef {
+  slug: string;
+  label: string;
+}
+
+export interface DegreeRule {
+  id: string;
+  name: string;
+  group?: string;
+  type: string;
+  unitsRequired: number;
+  options?: string[];
+  isConstraint?: boolean;
+  requirement?: string;
+  inputType?: string;
+  step?: string;
+  defaultValue?: string;
+  [key: string]: unknown;
+ }
+
+export type ProgramRulesProgram = {
+  slug: string;
+  label: string;
+  /** @nullable */
+  checklistFile?: string | null;
+  creditUnits: number;
+  constraintCount: number;
+};
+
+export interface ProgramRules {
+  program: ProgramRulesProgram;
+  rules: DegreeRule[];
+}
+
+export type AuditInputAssignments = {[key: string]: string[]};
+
+export type AuditInputOptions = { [key: string]: unknown };
+
+export interface AuditInput {
+  programSlugs: string[];
+  transcriptText: string;
+  assignments?: AuditInputAssignments;
+  options?: AuditInputOptions;
+}
+
+export type AuditState = AuditInput & {
+  userId?: number;
+  updatedAt?: string;
+};
+
+export type AuditResponseResultsItemReportGroupsItemRulesItem = {
+  name: string;
+  unitsRequired: number;
+  satisfiedUnits: number;
+  isSatisfied: boolean;
+  consumedCourses: string[];
+};
+
+export type AuditResponseResultsItemReportGroupsItem = {
+  name: string;
+  rules: AuditResponseResultsItemReportGroupsItemRulesItem[];
+};
+
+export type AuditResponseResultsItemReportUnusedCoursesItem = { [key: string]: unknown };
+
+export type AuditResponseResultsItemReport = {
+  totalUnitsRequired: number;
+  totalUnitsSatisfied: number;
+  isComplete: boolean;
+  groups: AuditResponseResultsItemReportGroupsItem[];
+  unusedCourses?: AuditResponseResultsItemReportUnusedCoursesItem[];
+};
+
+export type AuditResponseResultsItemConstraintsReportItem = {
+  name: string;
+  isMet: boolean;
+  message: string;
+};
+
+export type AuditResponseResultsItem = {
+  programSlug: string;
+  programLabel: string;
+  report: AuditResponseResultsItemReport;
+  constraintsReport: AuditResponseResultsItemConstraintsReportItem[];
+};
+
+export interface AuditResponse {
+  results: AuditResponseResultsItem[];
+}
+
+export interface CourseSummary {
+  courseId: string;
+  subjectCode: string;
+  catalogNumber: string;
+  units: string;
+  title: string;
+  description: string;
+  breadthCategory?: string;
+  prereqRaw?: string;
+}
+
+export interface Ratings {
+  /** @nullable */
+  liked: number | null;
+  /** @nullable */
+  easy: number | null;
+  /** @nullable */
+  useful: number | null;
+  /** @nullable */
+  clear?: number | null;
+  /** @nullable */
+  engaging?: number | null;
+}
+
+export interface CourseDetail {
+  courseId: string;
+  subjectCode: string;
+  catalogNumber: string;
+  units: string;
+  title: string;
+  description: string;
+  requirementsRaw: string;
+  prereqRaw: string;
+  coreqRaw: string;
+  antireqRaw: string;
+  offeringHistory: string[];
+  uwflowRating?: Ratings | null;
+}
+
+export type BreadthGraphNodesItem = {
+  id: string;
+  code: string;
+  title: string;
+  category: string;
+  val?: number;
+};
+
+export type BreadthGraphLinksItem = {
+  source: string;
+  target: string;
+  type: string;
+};
+
+export interface BreadthGraph {
+  nodes: BreadthGraphNodesItem[];
+  links: BreadthGraphLinksItem[];
+}
+
+export interface ParsedCourse {
+  courseCode: string;
+  type: string;
+  section: string;
+  days: string[];
+  startTime: string;
+  endTime: string;
+  room: string;
+  /** @nullable */
+  instructor: string | null;
+  startDate: string;
+  endDate: string;
+  isOnline: boolean;
+}
+
+export interface ParsedSchedule {
+  term: string;
+  courses: ParsedCourse[];
+}
+
+export interface TermStamp {
+  term: string;
+  updatedAt: string;
+}
+
+export interface SaveScheduleInput {
+  term: string;
+  courses: ParsedCourse[];
+}
+
+export interface SavedSchedule {
+  term: string;
+  data: ParsedCourse[];
+  updatedAt?: string;
+}
+
+export type CommuteStress = typeof CommuteStress[keyof typeof CommuteStress];
+
+
+export const CommuteStress = {
+  low: 'low',
+  high: 'high',
+  impossible: 'impossible',
+} as const;
+
+export interface Commute {
+  to: string;
+  walk: number;
+  gap: number;
+  stress: CommuteStress;
+  day: string;
+}
+
+export interface WorkloadCourse {
+  courseCode: string;
+  type: string;
+  time: string;
+  room: string;
+  /** @nullable */
+  instructor: string | null;
+  isOnline: boolean;
+  courseRatings: Ratings;
+  profRatings: Ratings;
+  individualWorkload: number;
+  commute?: Commute[];
+}
+
+/**
+ * Either raw Quest schedule `text`, or already-parsed `courses` with their `term`.
+ */
+export interface WorkloadAnalyzeInput {
+  text?: string;
+  term?: string;
+  courses?: ParsedCourse[];
+}
+
+export interface WorkloadAnalysis {
+  term: string;
+  courses: WorkloadCourse[];
+  score: number;
+}
+
+export interface WorkloadStamp {
+  term: string;
+  score: number;
+  updatedAt: string;
+}
+
+export interface SaveWorkloadInput {
+  term: string;
+  courses: WorkloadCourse[];
+  score: number;
+}
+
+export interface SavedWorkload {
+  term: string;
+  data: WorkloadCourse[];
+  score: number;
+  updatedAt?: string;
+}
+
+export interface GradeComponent {
+  id: number;
+  courseGradeId: number;
+  /** @nullable */
+  parentId: number | null;
+  name: string;
+  weight: number;
+  /** @nullable */
+  score: number | null;
+  isLeaf: boolean;
+  updatedAt?: string;
+}
+
+export interface GradeComponentInput {
+  id?: number;
+  courseGradeId: number;
+  /** @nullable */
+  parentId?: number | null;
+  name: string;
+  weight: number;
+  /** @nullable */
+  score?: number | null;
+  isLeaf: boolean;
+}
+
+export interface CourseGrade {
+  id: number;
+  term: string;
+  courseCode: string;
+  targetGrade: number;
+  components: GradeComponent[];
+  isActive?: boolean;
+  currentGrade?: number;
+  totalWeight?: number;
+}
+
 export type GoogleLogin200 = User | {
   needsPassword: boolean;
   email: string;
@@ -204,5 +696,73 @@ export type ListPostsParams = {
 section?: Section;
 search?: string;
 authorId?: number;
+};
+
+export type RequestPasswordResetBody = {
+  email: string;
+};
+
+export type ToggleBookmark200 = {
+  bookmarked: boolean;
+};
+
+export type OpenConversationBody = {
+  targetUserId: number;
+};
+
+export type ListMessagesParams = {
+cursor?: string;
+limit?: number;
+};
+
+export type SendMessageBody = {
+  body: string;
+};
+
+export type AcceptConnectRequest200 = {
+  conversationId: string;
+};
+
+export type ListPrograms200 = {
+  programs: ProgramRef[];
+};
+
+export type GetAuditState200 = {
+  state: AuditState | null;
+};
+
+export type SearchCoursesParams = {
+q?: string;
+subject?: string;
+level?: string;
+};
+
+export type GetBreadthGraphParams = {
+category?: string;
+};
+
+export type ParseScheduleBody = {
+  text: string;
+};
+
+export type GenerateIcsBody = {
+  courses: ParsedCourse[];
+};
+
+export type SaveSchedule200 = {
+  success: boolean;
+  term: string;
+};
+
+export type UpdateCourseGradeBody = {
+  targetGrade?: number;
+};
+
+export type ParseTranscriptBody = {
+  transcript: Blob;
+};
+
+export type ParseTranscript200 = {
+  transcriptText: string;
 };
 

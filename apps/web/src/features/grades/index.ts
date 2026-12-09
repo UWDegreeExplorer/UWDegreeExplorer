@@ -1,0 +1,1 @@
+export { GradeCalculator } from "./GradeCalculator";

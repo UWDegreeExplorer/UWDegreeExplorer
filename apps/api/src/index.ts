@@ -16,7 +16,7 @@ for (const envPath of envPaths) {
 }
 
 import app from "./app";
-import { logger } from "./lib/logger";
+import { logger } from "./shared/infrastructure/logger";
 
 const port = Number(process.env["PORT"]) || 5001;
 

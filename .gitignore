@@ -56,3 +56,6 @@ parse_test.*
 # Replit
 .cache/
 .local/
+
+/next-version/
+/outputs/

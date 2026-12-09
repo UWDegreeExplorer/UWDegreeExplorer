@@ -1,13 +1,20 @@
 import { relTime, cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useCustomMutation } from "@workspace/api-client-react";
+import {
+  useAcceptConnectRequest,
+  useDeclineConnectRequest,
+  useMarkNotificationRead,
+  getListNotificationsQueryKey,
+  getGetUnreadNotificationCountQueryKey,
+  type Notification,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, MessageSquare, UserPlus, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface NotificationItemProps {
-  notification: any;
+  notification: Notification;
   onSelectConversation: (id: string) => void;
   onSelectPost: (id: number) => void;
 }
@@ -20,12 +27,10 @@ export function NotificationItem({
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { mutate: acceptRequest, isPending: isAccepting } = useCustomMutation<any, any>(
-    `/dm/connect-requests/${n.connectRequestId}/accept`,
-    {
-      fetchOptions: { method: "POST" },
+  const { mutate: acceptRequest, isPending: isAccepting } = useAcceptConnectRequest({
+    mutation: {
       onSuccess: (data) => {
-        queryClient.invalidateQueries({ queryKey: ["/notifications"] });
+        queryClient.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
         if (data.conversationId) {
           onSelectConversation(data.conversationId);
         }
@@ -37,15 +42,13 @@ export function NotificationItem({
           description: err.message || "Something went wrong.",
         });
       },
-    }
-  );
+    },
+  });
 
-  const { mutate: declineRequest, isPending: isDeclining } = useCustomMutation<any, any>(
-    `/dm/connect-requests/${n.connectRequestId}/decline`,
-    {
-      fetchOptions: { method: "POST" },
+  const { mutate: declineRequest, isPending: isDeclining } = useDeclineConnectRequest({
+    mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["/notifications"] });
+        queryClient.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
       },
       onError: (err: any) => {
         toast({
@@ -54,36 +57,35 @@ export function NotificationItem({
           description: err.message || "Something went wrong.",
         });
       },
-    }
-  );
+    },
+  });
 
-  const { mutate: markRead } = useCustomMutation<any, any>(
-    `/notifications/${n.id}/read`,
-    {
-      fetchOptions: { method: "POST" },
+  const { mutate: markReadMutation } = useMarkNotificationRead({
+    mutation: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["/notifications"] });
-        queryClient.invalidateQueries({ queryKey: ["/notifications/unread-count"] });
+        queryClient.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetUnreadNotificationCountQueryKey() });
       },
-    }
-  );
+    },
+  });
+  const markRead = () => markReadMutation({ id: n.id });
 
   const onAccept = (e: React.MouseEvent) => {
     e.stopPropagation();
-    acceptRequest({});
-    if (!n.isRead) markRead({});
+    acceptRequest({ id: n.connectRequestId! });
+    if (!n.isRead) markRead();
   };
 
   const onDecline = (e: React.MouseEvent) => {
     e.stopPropagation();
-    declineRequest({});
-    if (!n.isRead) markRead({});
+    declineRequest({ id: n.connectRequestId! });
+    if (!n.isRead) markRead();
   };
 
   const isHandling = isAccepting || isDeclining;
 
   const handleClick = () => {
-    if (!n.isRead) markRead({});
+    if (!n.isRead) markRead();
     
     if (n.type === "dm_message" || n.type === "connect_accepted") {
       if (n.conversationId) onSelectConversation(n.conversationId);

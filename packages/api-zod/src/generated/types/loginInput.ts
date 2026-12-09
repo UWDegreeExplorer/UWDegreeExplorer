@@ -7,7 +7,8 @@
  */
 
 export interface LoginInput {
-  username: string;
+  /** Username or email */
+  identifier: string;
   password: string;
-  recaptchaToken?: string;
+  recaptchaToken: string;
 }

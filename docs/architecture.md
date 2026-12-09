@@ -1,37 +1,43 @@
 # Architecture Overview
 
-This project is a modern, modular Monorepo managed by `pnpm-workspace`, separating clear concerns into scalable components.
+This project is a `pnpm` Monorepo built as a **Modular Monolith** using **Vertical Slice Architecture (VSA)** and lightweight **Domain-Driven Design (DDD)**.
 
 ## Workspace Structure
 
-The workspace is divided into two primary directories:
+- **`apps/`**: Deployable applications
+  - `api`: Express backend organized as a modular monolith (`src/modules/*`, `src/shared/*`).
+  - `web`: User-facing React application (Vite, React Query, Tailwind CSS, `src/features/*` mirroring API modules).
+  - `admin`: Moderation / admin React console.
+- **`packages/`**: Shared libraries and contracts
+  - `planner-engine`: Pure TypeScript degree-audit rule engine and prerequisite parser/evaluator (zero I/O).
+  - `db`: Drizzle ORM PostgreSQL schema and migrations.
+  - `api-zod`: Zod schemas generated from `lib/api-spec`.
+  - `api-client-react` / `admin-api-client`: Orval-generated React Query clients.
+- **`lib/api-spec/`**: OpenAPI specifications (`openapi.yaml`, `admin-openapi.yaml`).
 
-- **`apps/`**: Contains the deployable applications.
-  - `web`: The React frontend application (Vite, React Query, Tailwind CSS).
-  - `api`: The Node.js Express backend service.
-- **`packages/`**: Contains shared libraries and schemas.
-  - `db`: Centralized database schema and queries (Drizzle ORM, Postgres).
-  - `api-zod`: Shared Zod schemas for end-to-end type safety between client and server.
-  - `api-client-react`: Auto-generated React Query hooks mapped to the API specification.
-  - `api-spec`: The OpenAPI source of truth.
+## Backend Architecture (`apps/api`)
 
-## Application Architecture
+### Bounded Contexts (`src/modules/*`)
+`system`, `identity`, `forum`, `messaging`, `notifications`, `moderation`, `degree`, `catalog`, `schedule`, `workload`, `grades`.
 
-### Frontend (`apps/web`)
-- **Framework**: React with Vite.
-- **Routing**: `wouter` for lightweight, standard-compliant client-side routing.
-- **State Management**: `@tanstack/react-query` for server state and caching; standard React hooks for local UI state.
-- **Styling**: Tailwind CSS combined with `radix-ui` and `shadcn/ui` for accessible, premium-feeling components. Theming supports Light, Dark, and System modes seamlessly.
+Each module follows a consistent internal layout (only adding layers when complexity justifies them):
+- `features/` — Vertical slices (one file per endpoint / use case).
+- `domain/` — Pure domain rules, types, and ports (zero DB, ORM, HTTP, or infrastructure imports).
+- `application/` — Shared use-case orchestration and DB-backed workflows.
+- `infrastructure/` — Database repositories, external API adapters, read models.
+- `public.ts` — The sole synchronous entry point other modules may import.
+- `subscriptions.ts` — Explicit event handlers registered at the composition root (`src/modules/index.ts`).
 
-### Backend (`apps/api`)
-- **Framework**: Express.js with `pino` for high-performance JSON logging.
-- **Routing**: Modular Express routers separated by resource domain (e.g., `posts`, `activity`, `bookmarks`, `auth`).
-- **Data Access**: Operations are performed using `drizzle-orm` directly interacting with the schemas defined in `@workspace/db`.
+### Enforced Module Boundaries
+Guarded automatically by `apps/api/test/architecture.test.ts`:
+1. A module imports another module only through its `public.ts`.
+2. `shared/` never imports a module.
+3. Vertical slices never import other slices.
+4. `domain/` never imports `@workspace/db`, `drizzle-orm`, `express`, or `infrastructure`/`application`/`features`/`http`/`events`.
 
-## Data Flow
-1. The user interacts with the UI in `apps/web`.
-2. UI interactions trigger React Query hooks generated in `@workspace/api-client-react`.
-3. The hook fires a type-safe `customFetch` request to the backend.
-4. `apps/api` validates incoming payloads against shared schemas from `@workspace/api-zod`.
-5. Authorized requests trigger SQL queries constructed via `@workspace/db` to the Postgres instance.
-6. Real-time changes (e.g. notifications) and database updates cascade smoothly to connected clients.
+Cross-module side effects use the in-process transactional event bus (`src/shared/events/event-bus.ts`), where subscribers receive the publisher's `DbExecutor` so writes commit or roll back atomically.
+
+## Frontend Architecture (`apps/web`)
+
+- Feature directories under `src/features/*` mirror backend modules.
+- Cross-feature imports must go through `@/features/<name>` (`index.ts`), enforced by `apps/web/scripts/check-feature-boundaries.mjs`.

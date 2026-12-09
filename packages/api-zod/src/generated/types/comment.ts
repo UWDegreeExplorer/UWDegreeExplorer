@@ -16,4 +16,6 @@ export interface Comment {
   isStudentVerified: boolean;
   createdAt: Date;
   status: string;
+  /** @nullable */
+  authorId: number | null;
 }
