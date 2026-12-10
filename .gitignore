@@ -60,3 +60,8 @@ parse_test.*
 /next-version/
 /outputs/
 /packages/db/schema.sql
+
+# Database backups and generated migration files stay local
+*.backup
+*.backup.gz
+/packages/db/migrations/

@@ -1,4 +1,5 @@
-import { pgTable, serial, integer, text, boolean, timestamp, uuid, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, boolean, timestamp, uuid, jsonb, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { usersTable } from "./users";
 import { postsTable } from "./posts";
 import { commentsTable } from "./comments";
@@ -25,4 +26,9 @@ export const notificationsTable = pgTable("notifications", {
   metadata: jsonb("metadata"), // 其他灵活数据
   isRead: boolean("is_read").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  // The inbox lists a user's notifications newest first.
+  userCreatedIdx: index("notifications_user_created_idx").on(table.userId, table.createdAt),
+  // The unread badge is polled by every signed-in user.
+  userUnreadIdx: index("notifications_user_unread_idx").on(table.userId).where(sql`${table.isRead} = false`),
+}));

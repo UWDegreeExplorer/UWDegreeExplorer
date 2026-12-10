@@ -17,7 +17,8 @@ const queryClient = new QueryClient({
       gcTime: 5 * 60 * 1000,
       retry: 1,
       refetchOnWindowFocus: true,
-      refetchInterval: 30 * 1000, // Poll every 30 seconds
+      // No global polling: only the few queries that must notice changes made
+      // by other people (unread counts, open conversations) poll themselves.
     },
   },
 });

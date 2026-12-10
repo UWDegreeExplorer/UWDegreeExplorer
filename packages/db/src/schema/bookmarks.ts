@@ -1,4 +1,4 @@
-import { pgTable, serial, integer, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
 import { postsTable } from "./posts";
 
@@ -10,5 +10,7 @@ export const bookmarksTable = pgTable("bookmarks", {
 }, (table) => {
   return {
     userPostIndex: uniqueIndex("user_post_idx").on(table.userId, table.postId),
+    // Bookmark counts are taken per post.
+    postIdx: index("bookmarks_post_id_idx").on(table.postId),
   };
 });
